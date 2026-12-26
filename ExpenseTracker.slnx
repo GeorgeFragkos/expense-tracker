@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ExpenseTracker.AppHost/ExpenseTracker.AppHost.csproj" />
+    <Project Path="src/ExpenseTracker.ServiceDefaults/ExpenseTracker.ServiceDefaults.csproj" />
+    <Project Path="src/ExpenseTracker.Web.Client/ExpenseTracker.Web.Client.csproj" />
+    <Project Path="src/ExpenseTracker.Web/ExpenseTracker.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ExpenseTracker.Tests/ExpenseTracker.Tests.csproj" />
+  </Folder>
+</Solution>
