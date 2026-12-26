@@ -2,7 +2,7 @@
 
 A private, self-hosted spending tracker for iPhone. Apple Pay purchases are recorded through an iOS Shortcuts automation. Other payments can be added by hand or set to repeat.
 
-> Early development. There is nothing to run yet.
+> Early development. The app starts, but it does not record payments yet.
 
 ## Planned features
 
@@ -15,6 +15,21 @@ A private, self-hosted spending tracker for iPhone. Apple Pay purchases are reco
 ## Built with
 
 .NET 11, ASP.NET Core, Blazor with MudBlazor, Aspire, and SQLite.
+
+## Run it locally
+
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download).
+
+```
+dotnet dev-certs https --trust
+dotnet run --project src/ExpenseTracker.AppHost
+```
+
+This opens the Aspire dashboard. Select the link next to `web` to open the app.
+
+Run the tests with `dotnet test`.
+
+On Windows, clone to a short path such as `C:\dev`. Very long paths can stop the tests from starting.
 
 ## Secrets
 

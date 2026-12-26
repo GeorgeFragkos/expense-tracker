@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <BasePath />
+    <ResourcePreloader />
+    <link rel="stylesheet" href="@Assets["_content/MudBlazor/MudBlazor.min.css"]" />
+    <link rel="stylesheet" href="@Assets["app.css"]" />
+    <ImportMap />
+    <HeadOutlet @rendermode="BrowserOnly" />
+</head>
+
+<body>
+    <Routes @rendermode="BrowserOnly" />
+    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+</body>
+
+</html>
+
+@code {
+    // MudBlazor needs an interactive page, and the app's data is only available from the browser,
+    // so nothing is rendered on the server first.
+    private static readonly IComponentRenderMode BrowserOnly = new InteractiveWebAssemblyRenderMode(prerender: false);
+}
