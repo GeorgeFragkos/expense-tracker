@@ -51,6 +51,22 @@ public sealed class Category
     public bool IsFallback { get; init; }
 }
 
+/// <summary>The key the iPhone shortcut uses. There is at most one row, so a new key replaces the old one.</summary>
+public sealed class CaptureKey
+{
+    /// <summary>The ID of the only row.</summary>
+    public const int OnlyId = 1;
+
+    public int Id { get; init; } = OnlyId;
+
+    /// <summary>A SHA-256 hash. The key itself is never stored.</summary>
+    public required string Hash { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+
+    public DateTime? LastUsedUtc { get; set; }
+}
+
 /// <summary>Settings for the whole app. There is only one row.</summary>
 public sealed class AppSettings
 {

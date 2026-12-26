@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using web::ExpenseTracker.Web.Data;
 
@@ -23,6 +24,9 @@ public sealed class AppFactory : WebApplicationFactory<web::Program>
 
     /// <summary>The app's clock. It moves only when a test moves it.</summary>
     public FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 12, 26, 10, 0, 0, TimeSpan.Zero));
+
+    /// <summary>Everything the app has logged.</summary>
+    public LogRecorder Logs { get; } = new();
 
     /// <summary>The app's storage folder. Give two factories the same folder to test a restart.</summary>
     public string Folder
@@ -67,7 +71,8 @@ public sealed class AppFactory : WebApplicationFactory<web::Program>
             builder.UseSetting(key, value);
         }
 
-        builder.ConfigureTestServices(services => services.AddSingleton<TimeProvider>(Clock));
+        builder.ConfigureTestServices(services => 
+            services.AddSingleton<TimeProvider>(Clock).AddSingleton<ILoggerProvider>(Logs));
     }
 
     /// <inheritdoc />

@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226123044_AddOwnerSignIn";
+    public override string LastMigrationId => "20261226142625_AddCaptureKey";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,6 +45,27 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         Id = 1,
                         TimeZoneId = "UTC"
                     });
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.CaptureKey", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime>("CreatedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Hash")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateTime?>("LastUsedUtc")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.ToTable("CaptureKeys");
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.Category", b =>

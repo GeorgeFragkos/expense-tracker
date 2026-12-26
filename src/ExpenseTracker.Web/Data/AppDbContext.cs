@@ -12,6 +12,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<CaptureKey> CaptureKeys => Set<CaptureKey>();
+
     public DbSet<AppSettings> Settings => Set<AppSettings>();
 
     /// <inheritdoc />

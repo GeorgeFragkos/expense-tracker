@@ -11,6 +11,9 @@ public static class AuthSetup
     /// <summary>The rate limit for setup and login.</summary>
     public const string SignInLimit = "sign-in";
 
+    /// <summary>The rate limit for payments from the shortcut.</summary>
+    public const string CaptureLimit = "capture";
+
     /// <summary>Adds the owner's account, the sign-in cookie and the limits on guessing.</summary>
     public static void AddOwnerSignIn(this IServiceCollection services, IConfiguration configuration)
     {
@@ -51,9 +54,13 @@ public static class AuthSetup
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(SignInLimit, context => RateLimitPartition.GetFixedWindowLimiter(
-                context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+            LimitEachAddress(SignInLimit, timesPerMinute: 10);
+            LimitEachAddress(CaptureLimit, timesPerMinute: 30);
+
+            void LimitEachAddress(string policy, int timesPerMinute) =>
+                options.AddPolicy(policy, context => RateLimitPartition.GetFixedWindowLimiter(
+                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = timesPerMinute, Window = TimeSpan.FromMinutes(1) }));
         });
 
         // Azure passes the visitor's address in a header. Without it, all visitors would share one limit.
