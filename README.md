@@ -43,6 +43,11 @@ dotnet ef migrations add <Name> --project src/ExpenseTracker.Web --output-dir Da
 
 On Windows, clone to a short path such as `C:\dev`. Very long paths can stop the tests from starting.
 
+## Use it for real
+
+1. [Host it on Azure for free](docs/hosting.md)
+2. [Set up the iPhone shortcut](docs/shortcut-setup.md)
+
 ## Secrets
 
 Never commit secrets. Use .NET user secrets for local development and environment variables when hosting. `.env` files are ignored by Git.
