@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
-# A newer push makes an older run on the same branch pointless.
+# A newer push makes an older pull request run pointless. Runs on main finish, so a deployment is never cut off.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -25,3 +25,48 @@ jobs:
           global-json-file: global.json
       - run: dotnet build --configuration Release
       - run: dotnet test --configuration Release --no-build
+
+  package:
+    name: Package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # Azure's free plan is 32-bit. Including .NET means Azure does not need to offer this version.
+      - run: >
+          dotnet publish src/ExpenseTracker.Web --configuration Release --output publish
+          --runtime win-x86 --self-contained
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'push'
+        with:
+          name: app
+          path: publish
+          include-hidden-files: true
+          retention-days: 1
+
+  deploy:
+    name: Deploy to Azure
+    needs: [build, package]
+    # Off until the repository variable is set, so copies of this repository do not try to deploy.
+    if: github.event_name == 'push' && vars.DEPLOY_TO_AZURE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write # Proves to Azure that this is the main branch, so no password is stored.
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: app
+          path: publish
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ secrets.AZURE_APP_NAME }}
+          package: publish
