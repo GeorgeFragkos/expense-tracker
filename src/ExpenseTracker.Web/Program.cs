@@ -2,6 +2,7 @@ using ExpenseTracker.Web.Components;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
 using ExpenseTracker.Web.Features.Capture;
+using ExpenseTracker.Web.Features.Payments;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -44,6 +45,7 @@ var api = app.MapGroup("/api")
 api.MapAuth();
 api.MapCapture();
 api.MapCaptureKey();
+api.MapListPayments();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();

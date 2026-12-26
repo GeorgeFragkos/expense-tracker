@@ -14,3 +14,45 @@ h1:focus {
     width: 100%;
     z-index: 2000;
 }
+
+.main-nav {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.main-nav a {
+    border-bottom: 3px solid transparent;
+    color: inherit;
+    padding: 0.75rem 0.5rem;
+    text-decoration: none;
+}
+
+.main-nav a.active {
+    border-color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+
+.payment-list {
+    list-style: none;
+}
+
+.payment-list li {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    padding: 0.75rem 0;
+}
+
+/* Long shop names wrap instead of pushing the amount off the screen. */
+.payment-shop {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.payment-amount {
+    white-space: nowrap;
+}
+
+.payment-raw {
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}

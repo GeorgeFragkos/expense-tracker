@@ -28,10 +28,13 @@
     }
     else if (_state.SignedIn)
     {
-        <MudStack Row="true" Justify="Justify.FlexEnd">
-            <MudButton OnClick="LogOutAsync">Log out</MudButton>
-        </MudStack>
-        @Body
+        <nav class="main-nav" aria-label="Main">
+            <NavLink href="" Match="NavLinkMatch.All">Payments</NavLink>
+            <NavLink href="settings">Settings</NavLink>
+        </nav>
+        <CascadingValue Value="this" IsFixed="true">
+            @Body
+        </CascadingValue>
     }
     else if (_state.NeedsSetup)
     {
@@ -78,7 +81,8 @@
         }
     }
 
-    private async Task LogOutAsync()
+    /// <summary>Logs out on this device and shows the login screen.</summary>
+    public async Task LogOutAsync()
     {
         try
         {
@@ -94,10 +98,19 @@
             return;
         }
 
+        await ShowSignInAsync();
+    }
+
+    /// <summary>Shows the login screen when the session has ended.</summary>
+    public async Task ShowSignInAsync()
+    {
         // Hide the page at once. Without this it stays visible until the server answers again.
         _state = null;
         StateHasChanged();
         await LoadStateAsync();
+
+        // Pages call this, and Blazor then redraws only the page. Without this the screen stays empty.
+        StateHasChanged();
     }
 
     // Use the device's own font, so no font is downloaded from another company.

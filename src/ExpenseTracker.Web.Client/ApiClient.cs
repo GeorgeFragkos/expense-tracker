@@ -20,7 +20,27 @@ public sealed class ApiClient(HttpClient http)
     /// <summary>Signs out on this device.</summary>
     public Task LogoutAsync() => SendAsync(() => http.PostAsync("api/auth/logout", null));
 
-    private static async Task SendAsync(Func<Task<HttpResponseMessage>> send)
+    /// <summary>Gets part of the payment list, newest first.</summary>
+    public Task<PaymentPage> GetPaymentsAsync(int skip, int take) =>
+        SendAsync<PaymentPage>(() => http.GetAsync($"api/payments?skip={skip}&take={take}"));
+
+    /// <summary>Asks when the shortcut key was created and last used.</summary>
+    public Task<CaptureKeyInfo> GetCaptureKeyAsync() => SendAsync<CaptureKeyInfo>(() => http.GetAsync("api/capture-key"));
+
+    /// <summary>Creates a new shortcut key. The old one stops working.</summary>
+    public Task<NewCaptureKey> ReplaceCaptureKeyAsync() =>
+        SendAsync<NewCaptureKey>(() => http.PostAsync("api/capture-key", null));
+
+    private static async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send)
+    {
+        using var response = await GetResponseAsync(send);
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static async Task SendAsync(Func<Task<HttpResponseMessage>> send) => (await GetResponseAsync(send)).Dispose();
+
+    /// <summary>Returns only successful responses. Anything else becomes a message for the owner.</summary>
+    private static async Task<HttpResponseMessage> GetResponseAsync(Func<Task<HttpResponseMessage>> send)
     {
         HttpResponseMessage response;
         try
@@ -32,13 +52,13 @@ public sealed class ApiClient(HttpClient http)
             throw new ApiException("The server could not be reached. Check your connection, then try again.");
         }
 
+        if (response.IsSuccessStatusCode)
+        {
+            return response;
+        }
+
         using (response)
         {
-            if (response.IsSuccessStatusCode)
-            {
-                return;
-            }
-
             // Only the server's own explanations have a detail. A plain 401 means the session has ended.
             var detail = response.Content.Headers.ContentType?.MediaType == "application/problem+json"
                 ? (await response.Content.ReadFromJsonAsync<Problem>())?.Detail

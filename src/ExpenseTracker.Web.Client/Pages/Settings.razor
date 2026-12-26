@@ -1,0 +1,122 @@
+@page "/settings"
+@using System.Globalization
+@inject ApiClient Api
+@inject IDialogService Dialogs
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<PageTitle>Settings</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Settings</MudText>
+
+<MudText Typo="Typo.h6" HtmlTag="h2">Shortcut key</MudText>
+<MudText Class="mb-4">Your iPhone shortcut uses this key to send payments. It can add payments, but not read them.</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_newKey is not null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-4">Copy this key now. It will not be shown again.</MudAlert>
+    <MudTextField Value="_newKey" Label="New key" ReadOnly="true" Variant="Variant.Outlined" />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CopyKeyAsync" FullWidth="true" Class="my-4">Copy key</MudButton>
+}
+
+@if (_info is not null)
+{
+    @if (_info.CreatedUtc is { } created)
+    {
+        <MudText>Created: @Show(created)</MudText>
+        <MudText Class="mb-4">Last used: @(_info.LastUsedUtc is { } used ? Show(used) : "never")</MudText>
+    }
+    else
+    {
+        <MudText Class="mb-4">You have no key yet.</MudText>
+    }
+
+    <MudButton Variant="Variant.Outlined" OnClick="CreateKeyAsync" Disabled="_busy">
+        @(_info.CreatedUtc is null ? "Create key" : "Replace key")
+    </MudButton>
+}
+else if (_error is null)
+{
+    <MudProgressLinear Indeterminate="true" aria-label="Loading settings" />
+}
+
+<MudDivider Class="my-8" />
+<MudButton Variant="Variant.Outlined" OnClick="Layout.LogOutAsync">Log out</MudButton>
+
+@code {
+    private CaptureKeyInfo? _info;
+    private string? _newKey;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout Layout { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => RunAsync(async () => _info = await Api.GetCaptureKeyAsync());
+
+    private async Task CreateKeyAsync()
+    {
+        if (_info?.CreatedUtc is not null)
+        {
+            var confirmed = await Dialogs.ShowMessageBoxAsync(
+                "Replace the key?",
+                "Your current shortcut stops working until you add the new key to it.",
+                yesText: "Replace key",
+                cancelText: "Cancel");
+            if (confirmed is not true)
+            {
+                return;
+            }
+        }
+
+        await RunAsync(async () =>
+        {
+            _newKey = (await Api.ReplaceCaptureKeyAsync()).Key;
+            _info = await Api.GetCaptureKeyAsync();
+        });
+    }
+
+    private async Task CopyKeyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", _newKey);
+            Snackbar.Add("Key copied", Severity.Success);
+        }
+        catch (JSException)
+        {
+            Snackbar.Add("Copying did not work. Select the key and copy it yourself.", Severity.Error);
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (SignInRequiredException)
+        {
+            await Layout.ShowSignInAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // This runs in the browser, so local time is the owner's time.
+    private static string Show(DateTime utc) => utc.ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+}

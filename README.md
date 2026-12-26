@@ -2,7 +2,7 @@
 
 A private, self-hosted spending tracker for iPhone. Apple Pay purchases are recorded through an iOS Shortcuts automation. Other payments can be added by hand or set to repeat.
 
-> Early development. You can set up the app and log in, but it does not record payments yet.
+> Early development. It can receive payments from a shortcut and list them. Adding, editing and deleting payments comes later.
 
 ## Planned features
 
