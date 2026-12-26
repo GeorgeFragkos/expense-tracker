@@ -180,7 +180,8 @@ public sealed class AuthTests : IAsyncLifetime
     [Fact]
     public void Only_listed_endpoints_are_public()
     {
-        string[] expected = ["/api/auth/login", "/api/auth/setup", "/api/auth/state"];
+        // The shortcut cannot log in, so /api/capture checks its own key instead.
+        string[] expected = ["/api/auth/login", "/api/auth/setup", "/api/auth/state", "/api/capture"];
 
         var api = _app.Services.GetRequiredService<EndpointDataSource>().Endpoints
             .OfType<RouteEndpoint>()

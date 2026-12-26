@@ -1,6 +1,7 @@
 using ExpenseTracker.Web.Components;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
+using ExpenseTracker.Web.Features.Capture;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -41,6 +42,8 @@ var api = app.MapGroup("/api")
     .RequireAuthorization()
     .WithMetadata(new SkipStatusCodePagesAttribute());
 api.MapAuth();
+api.MapCapture();
+api.MapCaptureKey();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();
