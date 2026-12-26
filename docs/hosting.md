@@ -4,24 +4,9 @@ The app runs on the **Free F1** plan of Azure App Service. It sleeps when nobody
 
 You need an [Azure account](https://azure.microsoft.com/free) and your own copy of this repository on GitHub.
 
-## 1. Create the web app
+## 1. Create the web app and connect GitHub
 
-In the [Azure portal](https://portal.azure.com), open **App Services** and choose **Create**, then **Web App**.
-
-| Field | Value |
-|---|---|
-| Resource group | Create new: `expense-tracker` |
-| Name | Any name. It becomes part of the public address |
-| Publish | Code |
-| Runtime stack | The newest .NET. The app brings its own copy, so the exact version does not matter |
-| Operating system | Windows |
-| Pricing plan | **Free F1**. Check this again before you select **Create** |
-
-Do not add a database, Application Insights or continuous deployment.
-
-## 2. Connect GitHub
-
-Select the Cloud Shell icon `>_` at the top of the portal and choose **Bash**. Then run this with your own repository:
+Open the [Azure portal](https://portal.azure.com), select the Cloud Shell icon `>_` at the top and choose **Bash**. Then run this with your own repository:
 
 ```
 curl -fsSLO https://raw.githubusercontent.com/<owner>/<repository>/main/scripts/connect-azure.sh
@@ -30,12 +15,17 @@ bash connect-azure.sh <owner>/<repository>
 
 The script:
 
-- stops if the plan is not F1
+- creates a Windows web app called `expense-tracker` on the free F1 plan in Italy North. To choose your own, add a name and a region at the end, for example `my-expenses westeurope`
+- stops if the app is not free or does not run on Windows
 - allows only HTTPS and turns off FTP
 - creates a random setup code
 - lets the `main` branch of your repository, and nothing else, update this one app. No password is stored
 
-It ends with a list of values. In your GitHub repository, open **Settings**, **Secrets and variables**, **Actions**:
+It ends with a list of values.
+
+## 2. Add the values to GitHub
+
+In your GitHub repository, open **Settings**, **Secrets and variables**, **Actions**:
 
 - Under **Secrets**, add `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and `AZURE_APP_NAME`.
 - Under **Variables**, add `DEPLOY_TO_AZURE` with the value `true`.
