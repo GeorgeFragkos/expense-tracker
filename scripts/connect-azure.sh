@@ -15,8 +15,11 @@ app=$(az webapp list --resource-group "$group" --query "[].name" --output tsv)
 if [ -z "$app" ]; then
     echo "Creating the web app..."
     app=$group
-    # Without --is-linux, Azure creates a Windows plan.
-    az appservice plan create --resource-group "$group" --name "$app-plan" --location "$region" --sku F1 --output none
+    # Azure creates a Linux plan unless told otherwise.
+    az appservice plan create --resource-group "$group" --name "$app-plan" --location "$region" --sku F1 \
+        --is-linux false --output none
+    [ "$(az appservice plan show --resource-group "$group" --name "$app-plan" --query reserved --output tsv)" = "false" ] \
+        || stop "The plan '$app-plan' is for Linux. Delete it, then run this again."
     az webapp create --resource-group "$group" --name "$app" --plan "$app-plan" --domain-name-scope TenantReuse --output none
 fi
 [ "$(wc -l <<< "$app")" -eq 1 ] || stop "There is more than one web app in '$group'."
