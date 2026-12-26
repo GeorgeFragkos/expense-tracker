@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@inject ApiClient Api
+@inject ISnackbar Snackbar
 
 <MudThemeProvider Theme="Theme" />
 <MudPopoverProvider />
@@ -6,7 +8,39 @@
 <MudSnackbarProvider />
 
 <MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
-    @Body
+    @if (_state is null)
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="py-12" role="status">
+            @if (_failed)
+            {
+                <MudText>The server could not be reached.</MudText>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadStateAsync">Try again</MudButton>
+            }
+            else
+            {
+                <MudProgressCircular Indeterminate="true" aria-label="Loading" />
+                @if (_slow)
+                {
+                    <MudText>Waking up the server…</MudText>
+                }
+            }
+        </MudStack>
+    }
+    else if (_state.SignedIn)
+    {
+        <MudStack Row="true" Justify="Justify.FlexEnd">
+            <MudButton OnClick="LogOutAsync">Log out</MudButton>
+        </MudStack>
+        @Body
+    }
+    else if (_state.NeedsSetup)
+    {
+        <Setup SignedIn="LoadStateAsync" />
+    }
+    else
+    {
+        <Login SignedIn="LoadStateAsync" />
+    }
 </MudContainer>
 
 <div id="blazor-error-ui" data-nosnippet>
@@ -14,6 +48,58 @@
 </div>
 
 @code {
+    private AuthState? _state;
+    private bool _failed;
+    private bool _slow;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadStateAsync();
+
+    private async Task LoadStateAsync()
+    {
+        _state = null;
+        _failed = _slow = false;
+        var load = Api.GetAuthStateAsync();
+
+        // The free hosting plan stops the app when it is idle, so the first visit can be slow.
+        if (await Task.WhenAny(load, Task.Delay(TimeSpan.FromSeconds(2))) != load)
+        {
+            _slow = true;
+            StateHasChanged();
+        }
+
+        try
+        {
+            _state = await load;
+        }
+        catch (HttpRequestException)
+        {
+            _failed = true;
+        }
+    }
+
+    private async Task LogOutAsync()
+    {
+        try
+        {
+            await Api.LogoutAsync();
+        }
+        catch (SignInRequiredException)
+        {
+            // The session had already ended, which is what the owner wanted.
+        }
+        catch (ApiException error)
+        {
+            Snackbar.Add(error.Message, Severity.Error);
+            return;
+        }
+
+        // Hide the page at once. Without this it stays visible until the server answers again.
+        _state = null;
+        StateHasChanged();
+        await LoadStateAsync();
+    }
+
     // Use the device's own font, so no font is downloaded from another company.
     private static readonly MudTheme Theme = new()
     {

@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <UserSecretsId>expense-tracker-apphost</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
