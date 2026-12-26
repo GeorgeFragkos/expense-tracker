@@ -1,0 +1,102 @@
+@page "/"
+@using System.Globalization
+@inject ApiClient Api
+
+<PageTitle>Payments</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudText Typo="Typo.h4" HtmlTag="h1">Payments</MudText>
+    <MudButton OnClick="RefreshAsync" Disabled="_busy">Refresh</MudButton>
+</MudStack>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_payments is null)
+{
+    if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="Loading payments" />
+    }
+}
+else if (_payments.Count == 0)
+{
+    <MudText>No payments yet. Create a key in <MudLink Href="settings">Settings</MudLink>, then add it to your iPhone shortcut.</MudText>
+}
+else
+{
+    <ul class="payment-list">
+        @foreach (var payment in _payments)
+        {
+            <li @key="payment.Id">
+                <MudStack Row="true" Justify="Justify.SpaceBetween" Spacing="4">
+                    <div class="payment-shop">
+                        <MudText>@(payment.Merchant ?? "Unknown shop")</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                            @payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                        </MudText>
+                    </div>
+                    <MudText Class="payment-amount">
+                        @(payment.AmountCents is { } cents ? AmountParser.Format(cents) : "Amount missing")
+                    </MudText>
+                </MudStack>
+                @if (payment.NeedsReview)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-0" Style="color: black">Needs review</MudChip>
+                    <MudText Typo="Typo.body2" Class="payment-raw">@payment.RawText</MudText>
+                }
+            </li>
+        }
+    </ul>
+    @if (_payments.Count < _total)
+    {
+        <MudButton OnClick="LoadMoreAsync" Disabled="_busy" FullWidth="true" Class="mt-4">Show more</MudButton>
+    }
+}
+
+@code {
+    private const int PageSize = 50;
+
+    private List<PaymentItem>? _payments;
+    private int _total;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout Layout { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private Task RefreshAsync() => LoadAsync(0);
+
+    private Task LoadMoreAsync() => LoadAsync(_payments!.Count);
+
+    private async Task LoadAsync(int skip)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            var page = await Api.GetPaymentsAsync(skip, PageSize);
+
+            // A payment that arrives in between moves the others down, so the next part can repeat some.
+            _payments = skip == 0 ? [.. page.Items] : [.. _payments!.Concat(page.Items).DistinctBy(p => p.Id)];
+            _total = page.Total;
+        }
+        catch (SignInRequiredException)
+        {
+            await Layout.ShowSignInAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

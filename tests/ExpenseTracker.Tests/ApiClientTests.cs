@@ -17,6 +17,21 @@ public sealed class ApiClientTests : IAsyncLifetime
         var api = new ApiClient(_app.CreateHttpsClient());
 
         await Assert.ThrowsAsync<SignInRequiredException>(api.LogoutAsync);
+        await Assert.ThrowsAsync<SignInRequiredException>(() => api.GetPaymentsAsync(0, 50));
+        await Assert.ThrowsAsync<SignInRequiredException>(api.GetCaptureKeyAsync);
+    }
+
+    [Fact]
+    public async Task Owner_can_read_payments_and_create_a_key()
+    {
+        var api = new ApiClient(await _app.CreateOwnerClientAsync());
+
+        var page = await api.GetPaymentsAsync(0, 50);
+        var key = await api.ReplaceCaptureKeyAsync();
+
+        Assert.Empty(page.Items);
+        Assert.NotEmpty(key.Key);
+        Assert.NotNull((await api.GetCaptureKeyAsync()).CreatedUtc);
     }
 
     [Fact]
