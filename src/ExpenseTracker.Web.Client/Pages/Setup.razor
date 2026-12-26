@@ -1,0 +1,56 @@
+@inject ApiClient Api
+
+<PageTitle>Set up</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Set up your tracker</MudText>
+<MudText Class="mb-6">Enter the setup code you saved on the server, then choose how you will log in.</MudText>
+
+<form @onsubmit="SetUpAsync">
+    <MudStack Spacing="4">
+        <MudTextField @bind-Value="_code" Label="Setup code" InputType="InputType.Password" Required="true"
+                      autocomplete="off" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="_email" Label="Email" InputType="InputType.Email" Required="true"
+                      autocomplete="username" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Required="true"
+                      autocomplete="new-password" minlength="12" Variant="Variant.Outlined"
+                      HelperText="At least 12 characters" HelperTextOnFocus="false" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert">@_error</MudAlert>
+        }
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                   FullWidth="true" Disabled="_busy">Set up</MudButton>
+    </MudStack>
+</form>
+
+@code {
+    private string _code = "";
+    private string _email = "";
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    /// <summary>Called after a successful setup, which also signs the owner in.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback SignedIn { get; set; }
+
+    private async Task SetUpAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            // This runs in the browser, so it is the owner's time zone, not the server's.
+            await Api.SetUpAsync(new SetupRequest(_code, _email, _password, TimeZoneInfo.Local.Id));
+            await SignedIn.InvokeAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

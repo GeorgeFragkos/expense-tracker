@@ -8,6 +8,7 @@
     <ProjectReference Include="..\ExpenseTracker.ServiceDefaults\ExpenseTracker.ServiceDefaults.csproj" />
     <ProjectReference Include="..\ExpenseTracker.Web.Client\ExpenseTracker.Web.Client.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
   </ItemGroup>

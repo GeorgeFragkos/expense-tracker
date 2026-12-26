@@ -1,5 +1,7 @@
 using ExpenseTracker.Web.Components;
 using ExpenseTracker.Web.Data;
+using ExpenseTracker.Web.Features.Auth;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -10,12 +12,17 @@ builder.Services.AddSingleton(services => StoragePaths.From(services.GetRequired
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlite($"Data Source={services.GetRequiredService<StoragePaths>().DatabaseFile}"));
 builder.Services.AddScoped<OwnerClock>();
+builder.Services.AddOwnerSignIn(builder.Configuration);
+builder.Services.AddValidation();
+builder.Services.AddProblemDetails();
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 var app = builder.Build();
 
 await DatabaseStartup.RunAsync(app.Services);
+
+app.UseForwardedHeaders();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -25,6 +32,15 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// All data is under /api, which needs the owner unless an endpoint says otherwise. The pages hold no data.
+var api = app.MapGroup("/api")
+    .RequireAuthorization()
+    .WithMetadata(new SkipStatusCodePagesAttribute());
+api.MapAuth();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();

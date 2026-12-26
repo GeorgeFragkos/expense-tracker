@@ -1,0 +1,50 @@
+@inject ApiClient Api
+
+<PageTitle>Log in</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Log in</MudText>
+
+<form @onsubmit="LogInAsync">
+    <MudStack Spacing="4">
+        <MudTextField @bind-Value="_email" Label="Email" InputType="InputType.Email" Required="true"
+                      autocomplete="username" Variant="Variant.Outlined" />
+        <MudTextField @bind-Value="_password" Label="Password" InputType="InputType.Password" Required="true"
+                      autocomplete="current-password" Variant="Variant.Outlined" />
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" role="alert">@_error</MudAlert>
+        }
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                   FullWidth="true" Disabled="_busy">Log in</MudButton>
+    </MudStack>
+</form>
+
+@code {
+    private string _email = "";
+    private string _password = "";
+    private string? _error;
+    private bool _busy;
+
+    /// <summary>Called after a successful login.</summary>
+    [Parameter, EditorRequired]
+    public EventCallback SignedIn { get; set; }
+
+    private async Task LogInAsync()
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await Api.LoginAsync(new LoginRequest(_email, _password));
+            await SignedIn.InvokeAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
