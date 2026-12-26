@@ -29,6 +29,15 @@ This opens the Aspire dashboard. Select the link next to `web` to open the app.
 
 Run the tests with `dotnet test`.
 
+The local database is stored in `data/`, which Git ignores.
+
+After changing the tables, add a migration:
+
+```
+dotnet tool restore
+dotnet ef migrations add <Name> --project src/ExpenseTracker.Web --output-dir Data/Migrations -- --Storage:Path data
+```
+
 On Windows, clone to a short path such as `C:\dev`. Very long paths can stop the tests from starting.
 
 ## Secrets

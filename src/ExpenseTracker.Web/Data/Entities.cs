@@ -1,0 +1,66 @@
+using ExpenseTracker.Web.Client.Contracts;
+
+namespace ExpenseTracker.Web.Data;
+
+/// <summary>One payment.</summary>
+public sealed class Payment
+{
+    public Guid Id { get; init; } = Guid.CreateVersion7();
+
+    /// <summary>Amount in euro cents. Empty when the shortcut sent text that could not be read.</summary>
+    public long? AmountCents { get; set; }
+
+    public string? Merchant { get; set; }
+
+    public int CategoryId { get; set; }
+
+    /// <summary>The calendar day where the payment was made.</summary>
+    public DateOnly Date { get; set; }
+
+    /// <summary>The exact moment, used for sorting and to recognise repeats.</summary>
+    public DateTime OccurredUtc { get; set; }
+
+    public string? PaidWith { get; set; }
+
+    public string? Note { get; set; }
+
+    public PaymentSource Source { get; set; }
+
+    public bool NeedsReview { get; set; }
+
+    /// <summary>What the shortcut sent, kept so nothing is lost when it cannot be read.</summary>
+    public string? RawText { get; set; }
+
+    /// <summary>Identifies one shortcut message, so sending it twice saves it once.</summary>
+    public string? CaptureFingerprint { get; set; }
+
+    public DateTime CreatedUtc { get; set; }
+
+    /// <summary>Set when deleted. The row stays for a while so the owner can undo.</summary>
+    public DateTime? DeletedUtc { get; set; }
+}
+
+/// <summary>A spending category.</summary>
+public sealed class Category
+{
+    public int Id { get; init; }
+
+    public required string Name { get; set; }
+
+    /// <summary>The category used when no other fits. There is exactly one, and it cannot be deleted.</summary>
+    public bool IsFallback { get; init; }
+}
+
+/// <summary>Settings for the whole app. There is only one row.</summary>
+public sealed class AppSettings
+{
+    /// <summary>The ID of the only row.</summary>
+    public const int OnlyId = 1;
+
+    public int Id { get; init; } = OnlyId;
+
+    /// <summary>The owner's time zone as an IANA name, such as Europe/Athens.</summary>
+    public required string TimeZoneId { get; set; }
+
+    public DateTime? LastBackupUtc { get; set; }
+}
