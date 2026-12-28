@@ -2,15 +2,24 @@
 
 A private, self-hosted spending tracker for iPhone. Apple Pay purchases are recorded through an iOS Shortcuts automation. Other payments can be added by hand or set to repeat.
 
-> Early development. It can receive payments from a shortcut, list them and sort them into categories. You can also add, edit and delete payments by hand, search them, see what each month cost, and set payments to repeat. It warns when a payment may have been saved twice, and lets you download your data.
+<p>
+  <img src="docs/images/home.png" width="250" alt="Home screen with the month's total, spending by category and the latest payments">
+  <img src="docs/images/recurring.png" width="250" alt="List of recurring payments with their next dates">
+  <img src="docs/images/home-dark.png" width="250" alt="Home screen in dark mode">
+</p>
 
-## Planned features
+The payments in these pictures are made up.
 
-- Record Apple Pay purchases automatically
-- Add, edit and delete payments
-- Recurring payments
+## Features
+
+- Records Apple Pay purchases automatically through an iPhone shortcut
+- Add, edit, delete and search payments
+- Recurring payments, such as rent
 - Monthly total and spending by category
-- Export your data
+- Remembers the category you chose for a shop
+- Warns when a payment may have been saved twice
+- Download a backup or a spreadsheet file
+- One private login, light and dark mode
 
 ## Built with
 
