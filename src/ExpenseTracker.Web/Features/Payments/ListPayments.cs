@@ -1,6 +1,7 @@
 using System.Globalization;
 using ExpenseTracker.Web.Client.Contracts;
 using ExpenseTracker.Web.Data;
+using ExpenseTracker.Web.Features.Recurring;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,8 @@ public static class ListPayments
     private const int MaxTake = 100;
 
     /// <summary>Adds the endpoint.</summary>
-    public static void MapListPayments(this IEndpointRouteBuilder api) => api.MapGet("/payments", ListAsync);
+    public static void MapListPayments(this IEndpointRouteBuilder api) =>
+        api.MapGet("/payments", ListAsync).WithCatchUp();
 
     private static async Task<Ok<PaymentPage>> ListAsync(
         AppDbContext db, CancellationToken cancellationToken,

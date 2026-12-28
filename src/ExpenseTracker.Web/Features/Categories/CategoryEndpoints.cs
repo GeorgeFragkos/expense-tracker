@@ -95,6 +95,8 @@ public static class CategoryEndpoints
         var fallbackId = await db.Categories.Where(c => c.IsFallback).Select(c => c.Id).SingleAsync(cancellationToken);
         await db.Payments.Where(p => p.CategoryId == id)
             .ExecuteUpdateAsync(s => s.SetProperty(p => p.CategoryId, fallbackId), cancellationToken);
+        await db.RecurringPayments.Where(r => r.CategoryId == id)
+            .ExecuteUpdateAsync(s => s.SetProperty(r => r.CategoryId, fallbackId), cancellationToken);
         db.Categories.Remove(category);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

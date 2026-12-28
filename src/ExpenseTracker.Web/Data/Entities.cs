@@ -34,9 +34,46 @@ public sealed class Payment
     /// <summary>Identifies one shortcut message, so sending it twice saves it once.</summary>
     public string? CaptureFingerprint { get; set; }
 
+    /// <summary>The repeating payment that added this one.</summary>
+    public int? RecurringPaymentId { get; init; }
+
+    /// <summary>The day this one was due. It stays the same when the owner changes the date.</summary>
+    public DateOnly? RecurringDueDate { get; init; }
+
     public DateTime CreatedUtc { get; set; }
 
     /// <summary>Set when deleted. The row stays for a while so the owner can undo.</summary>
+    public DateTime? DeletedUtc { get; set; }
+}
+
+/// <summary>A payment that repeats, such as rent.</summary>
+public sealed class RecurringPayment
+{
+    public int Id { get; init; }
+
+    public required string Merchant { get; set; }
+
+    public long AmountCents { get; set; }
+
+    public int CategoryId { get; set; }
+
+    public string? PaidWith { get; set; }
+
+    public string? Note { get; set; }
+
+    public Frequency Frequency { get; set; }
+
+    public DateOnly StartDate { get; set; }
+
+    /// <summary>The last day a payment can be due.</summary>
+    public DateOnly? EndDate { get; set; }
+
+    public bool IsPaused { get; set; }
+
+    /// <summary>The next payment to add. Empty when paused, ended or deleted.</summary>
+    public DateOnly? NextDueDate { get; set; }
+
+    /// <summary>Set when deleted. The row stays because past payments refer to it.</summary>
     public DateTime? DeletedUtc { get; set; }
 }
 
