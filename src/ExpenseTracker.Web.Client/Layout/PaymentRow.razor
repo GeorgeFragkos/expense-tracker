@@ -14,7 +14,7 @@
                 <MudText Class="payment-amount">
                     @(Payment.AmountCents is { } cents ? AmountParser.Format(cents) : "Amount missing")
                 </MudText>
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Source</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@SourceName(Payment.Source)</MudText>
             </div>
         </MudStack>
         @if (Payment.NeedsReview)
@@ -29,5 +29,7 @@
     [Parameter, EditorRequired]
     public PaymentItem Payment { get; set; } = null!;
 
-    private string Source => Payment.Source == PaymentSource.ApplePay ? "Apple Pay" : Payment.Source.ToString();
+    /// <summary>Says where a payment came from.</summary>
+    public static string SourceName(PaymentSource source) =>
+        source == PaymentSource.ApplePay ? "Apple Pay" : source.ToString();
 }

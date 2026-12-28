@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228095609_AddRecurringPayments";
+    public override string LastMigrationId => "20261228101043_AddDuplicateDismissals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -144,6 +144,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsFallback = true,
                         Name = "Other"
                     });
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.DuplicateDismissal", b =>
+            {
+                b.Property<Guid>("FirstId")
+                    .HasColumnType("TEXT");
+
+                b.Property<Guid>("SecondId")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("FirstId", "SecondId");
+
+                b.HasIndex("SecondId");
+
+                b.ToTable("DuplicateDismissals");
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.MerchantRule", b =>
@@ -402,6 +417,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.DuplicateDismissal", b =>
+            {
+                b.HasOne("ExpenseTracker.Web.Data.Payment", null)
+                    .WithMany()
+                    .HasForeignKey("FirstId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("ExpenseTracker.Web.Data.Payment", null)
+                    .WithMany()
+                    .HasForeignKey("SecondId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.MerchantRule", b =>

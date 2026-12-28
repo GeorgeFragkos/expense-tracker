@@ -1,6 +1,7 @@
 using System.Globalization;
 using ExpenseTracker.Web.Client.Contracts;
 using ExpenseTracker.Web.Data;
+using ExpenseTracker.Web.Features.Duplicates;
 using ExpenseTracker.Web.Features.Payments;
 using ExpenseTracker.Web.Features.Recurring;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -51,6 +52,7 @@ public static class GetSummary
             [.. totals.Select(t => new CategoryTotal(t.CategoryId, names[t.CategoryId], t.Cents))
                 .OrderByDescending(t => t.TotalCents).ThenBy(t => t.CategoryId)],
             latest,
-            await existing.CountAsync(p => p.NeedsReview, cancellationToken)));
+            await existing.CountAsync(p => p.NeedsReview, cancellationToken),
+            await db.PossibleDuplicates().CountAsync(cancellationToken)));
     }
 }

@@ -281,3 +281,22 @@ h1:focus {
     flex: 1;
     min-width: 0;
 }
+
+.duplicate-pair {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr 1fr;
+    margin: 0.5rem 0;
+}
+
+.duplicate-pair > div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Keeps both buttons on one line when one payment has more text. */
+.duplicate-pair .mud-button-root {
+    align-self: flex-start;
+    margin-top: auto;
+}

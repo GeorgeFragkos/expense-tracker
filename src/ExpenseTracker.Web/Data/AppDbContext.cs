@@ -12,6 +12,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 
     public DbSet<RecurringPayment> RecurringPayments => Set<RecurringPayment>();
 
+    public DbSet<DuplicateDismissal> DuplicateDismissals => Set<DuplicateDismissal>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<MerchantRule> MerchantRules => Set<MerchantRule>();
@@ -43,6 +45,13 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 
             // Payments must be moved to another category first, never deleted with it.
             payment.HasOne<Category>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<DuplicateDismissal>(dismissal =>
+        {
+            dismissal.HasKey(d => new { d.FirstId, d.SecondId });
+            dismissal.HasOne<Payment>().WithMany().HasForeignKey(d => d.FirstId).OnDelete(DeleteBehavior.Cascade);
+            dismissal.HasOne<Payment>().WithMany().HasForeignKey(d => d.SecondId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<RecurringPayment>(recurring =>

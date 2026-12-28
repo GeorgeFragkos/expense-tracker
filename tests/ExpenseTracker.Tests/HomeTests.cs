@@ -29,6 +29,7 @@ public sealed class HomeTests : BunitContext
         Assert.Contains("1.234,50\u00A0€", home.Markup);
         Assert.Equal(["Groceries", "Pets"], home.FindAll(".category-totals .category-name").Select(n => n.TextContent));
         Assert.Contains("2 payments need review", home.Markup);
+        Assert.Equal("1 possible duplicate", home.Find("a[href=duplicates]").TextContent.Trim());
     }
 
     [Fact]
@@ -42,6 +43,7 @@ public sealed class HomeTests : BunitContext
         home.WaitForAssertion(() => Assert.Contains("November 2026", home.Find("h1").TextContent));
         Assert.False(home.Find("[aria-label='Later month']").HasAttribute("disabled"));
         Assert.Contains("No payments this month", home.Markup);
+        Assert.Empty(home.FindAll("a[href=duplicates]"));
 
         home.Find("[aria-label='Later month']").Click();
 
@@ -67,8 +69,8 @@ public sealed class HomeTests : BunitContext
                     month, 123450, [new(1, "Groceries", 100000), new(12, "Pets", 23450)],
                     [new(Guid.NewGuid(), 23450, "Test Shop", 12, "Pets", new DateOnly(2026, 12, 20), null, null,
                         PaymentSource.Manual, false, null)],
-                    2)
-                : new MonthSummary(month, 0, [], [], 0);
+                    2, 1)
+                : new MonthSummary(month, 0, [], [], 0, 0);
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(summary) });
         }
     }
