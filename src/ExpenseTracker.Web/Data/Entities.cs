@@ -46,6 +46,14 @@ public sealed class Payment
     public DateTime? DeletedUtc { get; set; }
 }
 
+/// <summary>Two payments that look the same, but that the owner wants to keep.</summary>
+public sealed class DuplicateDismissal
+{
+    public Guid FirstId { get; init; }
+
+    public Guid SecondId { get; init; }
+}
+
 /// <summary>A payment that repeats, such as rent.</summary>
 public sealed class RecurringPayment
 {

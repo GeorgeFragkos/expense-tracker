@@ -51,6 +51,13 @@
         </a>
     }
 
+    @if (_summary.DuplicateCount > 0)
+    {
+        <a class="review-link" href="duplicates">
+            @(_summary.DuplicateCount == 1 ? "1 possible duplicate" : $"{_summary.DuplicateCount} possible duplicates")
+        </a>
+    }
+
     @if (_summary.Latest.Count > 0)
     {
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mt-6">

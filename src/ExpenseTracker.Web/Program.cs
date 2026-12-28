@@ -3,6 +3,7 @@ using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
 using ExpenseTracker.Web.Features.Capture;
 using ExpenseTracker.Web.Features.Categories;
+using ExpenseTracker.Web.Features.Duplicates;
 using ExpenseTracker.Web.Features.Payments;
 using ExpenseTracker.Web.Features.Recurring;
 using ExpenseTracker.Web.Features.Summary;
@@ -55,6 +56,7 @@ api.MapEditPayments();
 api.MapCategories();
 api.MapSummary();
 api.MapRecurring();
+api.MapDuplicates();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();

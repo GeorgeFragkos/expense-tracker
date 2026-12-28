@@ -1,0 +1,126 @@
+@page "/duplicates"
+@using System.Globalization
+@implements IDisposable
+@inject ApiClient Api
+
+<PageTitle>Possible duplicates</PageTitle>
+
+<MudButton Href="./" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Home</MudButton>
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Possible duplicates</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+    <MudButton OnClick="LoadAsync" Disabled="_busy">Try again</MudButton>
+}
+
+@if (_pairs is { Count: > 0 })
+{
+    <MudText>These payments have the same amount and almost the same date. If they are one purchase, delete one of them.</MudText>
+    <ul class="payment-list">
+        @foreach (var pair in _pairs)
+        {
+            <li @key="(pair.First.Id, pair.Second.Id)">
+                <MudText Typo="Typo.h6" HtmlTag="h2">@AmountParser.Format(pair.First.AmountCents ?? 0)</MudText>
+                <div class="duplicate-pair">
+                    @foreach (var payment in new[] { pair.First, pair.Second })
+                    {
+                        <div>
+                            <MudText Class="payment-shop">@Shop(payment)</MudText>
+                            <MudText Typo="Typo.body2">@PaymentRow.SourceName(payment.Source)</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                                @payment.CategoryName, @payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                            </MudText>
+                            @if (payment.Note is not null)
+                            {
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary payment-shop">@payment.Note</MudText>
+                            }
+                            <MudButton Color="Color.Error" Class="ml-n2" Disabled="_busy" OnClick="() => DeleteAsync(payment)"
+                                       aria-label="@($"Delete {Shop(payment)}, {PaymentRow.SourceName(payment.Source)}")">Delete</MudButton>
+                        </div>
+                    }
+                </div>
+                <MudButton Variant="Variant.Outlined" FullWidth="true" Disabled="_busy" OnClick="() => KeepAsync(pair)">Keep both</MudButton>
+            </li>
+        }
+    </ul>
+}
+else if (_pairs is not null)
+{
+    <MudText role="status">No possible duplicates.</MudText>
+}
+else if (_error is null)
+{
+    <MudProgressLinear Indeterminate="true" aria-label="Loading possible duplicates" />
+}
+
+@code {
+    private List<DuplicatePair>? _pairs;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout? Layout { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync()
+    {
+        if (Layout is not null)
+        {
+            Layout.PaymentRestored += ShowRestoredAsync;
+        }
+
+        return LoadAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Layout is not null)
+        {
+            Layout.PaymentRestored -= ShowRestoredAsync;
+        }
+    }
+
+    private async Task ShowRestoredAsync()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private Task LoadAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task KeepAsync(DuplicatePair pair) => RunAsync(() => Api.DismissDuplicateAsync(pair.First.Id, pair.Second.Id));
+
+    private Task DeleteAsync(PaymentItem payment) => RunAsync(async () =>
+    {
+        await Api.DeletePaymentAsync(payment.Id);
+        Layout?.OfferUndo(payment.Id);
+    });
+
+    /// <summary>Does something, then loads the pairs again, because one payment can be in several pairs.</summary>
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+            _pairs = await Api.GetDuplicatesAsync();
+        }
+        catch (SignInRequiredException)
+        {
+            await (Layout?.ShowSignInAsync() ?? Task.CompletedTask);
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string Shop(PaymentItem payment) => payment.Merchant ?? "Unknown shop";
+}

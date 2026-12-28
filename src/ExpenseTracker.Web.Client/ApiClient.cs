@@ -58,6 +58,14 @@ public sealed class ApiClient(HttpClient http)
     /// <summary>Brings a deleted payment back.</summary>
     public Task RestorePaymentAsync(Guid id) => SendAsync(() => http.PostAsync($"api/payments/{id}/restore", null));
 
+    /// <summary>Gets the payments that may have been saved twice, newest first.</summary>
+    public Task<List<DuplicatePair>> GetDuplicatesAsync() =>
+        SendAsync<List<DuplicatePair>>(() => http.GetAsync("api/duplicates"));
+
+    /// <summary>Keeps both payments and does not ask about them again.</summary>
+    public Task DismissDuplicateAsync(Guid firstId, Guid secondId) =>
+        SendAsync(() => http.PostAsJsonAsync("api/duplicates/dismiss", new DismissDuplicate(firstId, secondId)));
+
     /// <summary>Gets the repeating payments, with the next one due first.</summary>
     public Task<List<RecurringItem>> GetRecurringAsync() =>
         SendAsync<List<RecurringItem>>(() => http.GetAsync("api/recurring"));
