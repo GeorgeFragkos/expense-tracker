@@ -1,22 +1,40 @@
 #!/usr/bin/env bash
-# Lets GitHub deploy to an Azure web app without a stored password, and sets the app's settings.
-# Run it in Azure Cloud Shell. It is safe to run again.
-# Usage: bash connect-azure.sh <owner/repository> [resource group]
+# Creates a free Windows web app on Azure and lets GitHub deploy to it without a stored password.
+# Run it in Azure Cloud Shell. It is safe to run again: an existing app is kept.
+# Usage: bash connect-azure.sh <owner/repository> [name] [region]
 set -euo pipefail
 
 repository=${1:?Give the repository, for example: owner/expense-tracker}
 group=${2:-expense-tracker}
+region=${3:-italynorth}
 
 stop() { echo "STOPPED: $1" >&2; exit 1; }
 
+az group create --name "$group" --location "$region" --output none
 app=$(az webapp list --resource-group "$group" --query "[].name" --output tsv)
-[ -n "$app" ] || stop "There is no web app in the resource group '$group'."
+if [ -z "$app" ]; then
+    echo "Creating the web app..."
+    app=$group
+    plan=$(az appservice plan list --resource-group "$group" --query "[0].name" --output tsv)
+    # Keep an existing plan, because Azure limits how often plans can be created.
+    if [ -z "$plan" ]; then
+        plan=$app-plan
+        # Azure creates a Linux plan unless told otherwise.
+        az appservice plan create --resource-group "$group" --name "$plan" --location "$region" --sku F1 \
+            --is-linux false --output none
+    fi
+    # Without a runtime, this fails on a Linux plan, so a Linux app is never created.
+    az webapp create --resource-group "$group" --name "$app" --plan "$plan" --domain-name-scope TenantReuse --output none
+fi
 [ "$(wc -l <<< "$app")" -eq 1 ] || stop "There is more than one web app in '$group'."
 
 # Check the price first, so nothing is set up on a paid plan by mistake.
 plans=$(az appservice plan list --resource-group "$group" --query "[].sku.name" --output tsv)
 [ "$plans" = "F1" ] || stop "The plan is '${plans:-not found}', not the free F1 plan."
-echo "The plan is F1 (free)."
+# Azure cannot change this later. The package is for Windows, and SQLite can lock up on Azure's Linux storage.
+kind=$(az webapp show --resource-group "$group" --name "$app" --query kind --output tsv)
+case $kind in *linux*) stop "The web app '$app' runs on Linux. It must run on Windows." ;; esac
+echo "The plan is F1 (free) and runs on Windows."
 
 echo "Setting up the app..."
 az webapp update --resource-group "$group" --name "$app" --https-only true --output none

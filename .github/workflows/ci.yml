@@ -67,6 +67,14 @@ jobs:
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
       - uses: azure/webapps-deploy@v3
+        id: deploy
         with:
           app-name: ${{ secrets.AZURE_APP_NAME }}
           package: publish
+      # Azure reports success even when the app cannot start.
+      - name: Check that the app answers
+        run: >
+          curl --fail --silent --show-error --location --output /dev/null
+          --max-time 60 --retry 10 --retry-delay 10 --retry-all-errors "$ADDRESS/api/auth/state"
+        env:
+          ADDRESS: ${{ steps.deploy.outputs.webapp-url }}
