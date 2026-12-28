@@ -1,7 +1,5 @@
-extern alias web;
-
 using ExpenseTracker.Web.Client.Contracts;
-using web::ExpenseTracker.Web.Features.Recurring;
+using ExpenseTracker.Web.Client.Dates;
 
 namespace ExpenseTracker.Tests;
 
@@ -35,6 +33,16 @@ public sealed class RecurrenceScheduleTests
         Assert.True(second > start);
         Assert.Equal(second, RecurrenceSchedule.FirstOnOrAfter(start, frequency, second));
     }
+
+    [Theory]
+    [InlineData("2026-10-31", null, 2)]
+    [InlineData("2026-10-28", null, 3)]
+    [InlineData("2026-10-28", "2026-11-28", 2)]
+    [InlineData("2026-12-28", null, 1)]
+    [InlineData("2026-12-29", null, 0)]
+    public void Payments_up_to_today_are_counted(string start, string? end, int expected) => Assert.Equal(
+        expected,
+        RecurrenceSchedule.CountUpTo(Day(start), Frequency.Monthly, end is null ? null : Day(end), Day("2026-12-28")));
 
     private static DateOnly Day(string text) => DateOnly.Parse(text);
 }

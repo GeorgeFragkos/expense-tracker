@@ -1,9 +1,8 @@
 using ExpenseTracker.Web.Client.Contracts;
-using ExpenseTracker.Web.Data;
 
-namespace ExpenseTracker.Web.Features.Recurring;
+namespace ExpenseTracker.Web.Client.Dates;
 
-/// <summary>Works out when a repeating payment is due.</summary>
+/// <summary>Works out when a repeating payment is due. The server and the form both use it.</summary>
 public static class RecurrenceSchedule
 {
     /// <summary>
@@ -38,9 +37,23 @@ public static class RecurrenceSchedule
     }
 
     /// <summary>The first due date on or after a date, or nothing when the payment has ended by then.</summary>
-    public static DateOnly? NextDue(RecurringPayment recurring, DateOnly date)
+    public static DateOnly? NextDue(DateOnly start, Frequency frequency, DateOnly? end, DateOnly date)
     {
-        var due = FirstOnOrAfter(recurring.StartDate, recurring.Frequency, date);
-        return due > recurring.EndDate ? null : due;
+        var due = FirstOnOrAfter(start, frequency, date);
+        return due > end ? null : due;
+    }
+
+    /// <summary>How many payments are due from the start up to and including a date.</summary>
+    public static int CountUpTo(DateOnly start, Frequency frequency, DateOnly? end, DateOnly date)
+    {
+        var count = 0;
+        for (var due = NextDue(start, frequency, end, start);
+             due <= date;
+             due = NextDue(start, frequency, end, due.Value.AddDays(1)))
+        {
+            count++;
+        }
+
+        return count;
     }
 }

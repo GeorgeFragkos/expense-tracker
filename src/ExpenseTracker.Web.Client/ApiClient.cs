@@ -58,6 +58,27 @@ public sealed class ApiClient(HttpClient http)
     /// <summary>Brings a deleted payment back.</summary>
     public Task RestorePaymentAsync(Guid id) => SendAsync(() => http.PostAsync($"api/payments/{id}/restore", null));
 
+    /// <summary>Gets the repeating payments, with the next one due first.</summary>
+    public Task<List<RecurringItem>> GetRecurringAsync() =>
+        SendAsync<List<RecurringItem>>(() => http.GetAsync("api/recurring"));
+
+    /// <summary>Adds a repeating payment, and the payments that are already due.</summary>
+    public Task AddRecurringAsync(SaveRecurring recurring) =>
+        SendAsync(() => http.PostAsJsonAsync("api/recurring", recurring));
+
+    /// <summary>Changes a repeating payment. Past payments stay as they are.</summary>
+    public Task ChangeRecurringAsync(int id, SaveRecurring recurring) =>
+        SendAsync(() => http.PutAsJsonAsync($"api/recurring/{id}", recurring));
+
+    /// <summary>Stops adding payments until it is resumed.</summary>
+    public Task PauseRecurringAsync(int id) => SendAsync(() => http.PostAsync($"api/recurring/{id}/pause", null));
+
+    /// <summary>Adds payments again, from today.</summary>
+    public Task ResumeRecurringAsync(int id) => SendAsync(() => http.PostAsync($"api/recurring/{id}/resume", null));
+
+    /// <summary>Deletes a repeating payment. Past payments are kept.</summary>
+    public Task DeleteRecurringAsync(int id) => SendAsync(() => http.DeleteAsync($"api/recurring/{id}"));
+
     /// <summary>Gets the category remembered for a shop, or the fallback.</summary>
     public Task<CategoryItem> SuggestCategoryAsync(string merchant) =>
         SendAsync<CategoryItem>(() => http.GetAsync($"api/categories/suggestion?merchant={Uri.EscapeDataString(merchant)}"));

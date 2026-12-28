@@ -1,4 +1,5 @@
 using ExpenseTracker.Web.Client.Contracts;
+using ExpenseTracker.Web.Client.Dates;
 using ExpenseTracker.Web.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -48,7 +49,8 @@ public sealed class RecurringCatchUp(AppDbContext db, OwnerClock ownerClock, Tim
                     RecurringDueDate = date,
                     CreatedUtc = now
                 });
-                recurring.NextDueDate = RecurrenceSchedule.NextDue(recurring, date.AddDays(1));
+                recurring.NextDueDate = RecurrenceSchedule.NextDue(
+                    recurring.StartDate, recurring.Frequency, recurring.EndDate, date.AddDays(1));
             }
         }
 
