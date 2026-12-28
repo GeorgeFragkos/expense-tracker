@@ -34,6 +34,7 @@
         </CascadingValue>
         <nav class="main-nav" aria-label="Main">
             <NavLink href="" Match="NavLinkMatch.All"><MudIcon Icon="@Icons.Material.Rounded.ReceiptLong" />Payments</NavLink>
+            <NavLink href="payments/new"><MudIcon Icon="@Icons.Material.Rounded.AddCircle" />Add</NavLink>
             <NavLink href="settings"><MudIcon Icon="@Icons.Material.Rounded.Tune" />Settings</NavLink>
         </nav>
     }
@@ -113,6 +114,32 @@
         }
 
         await ShowSignInAsync();
+    }
+
+    /// <summary>Runs when a payment comes back, so a list on the screen can show it again.</summary>
+    public event Func<Task>? PaymentRestored;
+
+    /// <summary>Tells the owner a payment is deleted, and lets them undo it for 10 seconds.</summary>
+    public void OfferUndo(Guid paymentId) => Snackbar.Add("Payment deleted", Severity.Normal, options =>
+    {
+        options.Action = "Undo";
+        options.RequireInteraction = false;
+        options.VisibleStateDuration = 10_000;
+        options.CloseAfterNavigation = false;
+        options.OnClick = _ => InvokeAsync(() => RestoreAsync(paymentId));
+    });
+
+    private async Task RestoreAsync(Guid paymentId)
+    {
+        try
+        {
+            await Api.RestorePaymentAsync(paymentId);
+            await (PaymentRestored?.Invoke() ?? Task.CompletedTask);
+        }
+        catch (ApiException error)
+        {
+            Snackbar.Add($"The payment is still deleted. {error.Message}", Severity.Error);
+        }
     }
 
     /// <summary>Shows the login screen when the session has ended.</summary>

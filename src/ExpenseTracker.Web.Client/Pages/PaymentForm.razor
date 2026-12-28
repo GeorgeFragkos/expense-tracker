@@ -1,0 +1,237 @@
+@page "/payments/new"
+@page "/payments/{Id:guid}"
+@using System.Globalization
+@inject ApiClient Api
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+@* The form stays in place while the owner logs in again, so nothing typed is lost. *@
+@if (_signInNeeded)
+{
+    <MudAlert Severity="Severity.Info" role="status" Class="mb-4">Log in again to continue. What you typed is kept.</MudAlert>
+    <Login SignedIn="ContinueAsync" />
+}
+
+<div hidden="@_signInNeeded">
+    <MudButton Href="./" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Payments</MudButton>
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Title</MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+    }
+
+    @if (_categories is not null)
+    {
+        <form @onsubmit="SaveAsync" novalidate>
+            <MudStack Spacing="4">
+                @if (_reviewText is not null)
+                {
+                    <div>
+                        <span class="review-mark">Needs review</span>
+                        <MudText Typo="Typo.body2">Your iPhone sent this. Correct the details below, then save.</MudText>
+                        <MudText Typo="Typo.body2" Class="payment-raw">@_reviewText</MudText>
+                    </div>
+                }
+                <MudTextField @bind-Value="_amount" Label="Amount" InputMode="@(InputMode.@decimal)" autocomplete="off"
+                              Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined"
+                              Error="_amountError is not null" ErrorText="@_amountError" />
+                <MudTextField T="string" Value="_merchant" ValueChanged="ChangeMerchantAsync" Label="Shop" autocomplete="off"
+                              MaxLength="SavePayment.MaxNameLength" Variant="Variant.Outlined" />
+                <MudSelect T="int" Value="_categoryId" ValueChanged="ChooseCategory" Label="Category"
+                           ToStringFunc="CategoryName" Variant="Variant.Outlined">
+                    @foreach (var category in _categories)
+                    {
+                        <MudSelectItem T="int" Value="category.Id">@category.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudTextField @bind-Value="_date" Label="Date" InputType="InputType.Date" ShrinkLabel="true"
+                              Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_paidWith" Label="Paid with" autocomplete="off"
+                              MaxLength="SavePayment.MaxNameLength" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_note" Label="Note" Lines="2" MaxLength="SavePayment.MaxNoteLength"
+                              Variant="Variant.Outlined" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                           FullWidth="true" Disabled="_busy">Save</MudButton>
+                @if (Id is not null)
+                {
+                    <MudButton Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="DeleteAsync">Delete payment</MudButton>
+                }
+            </MudStack>
+        </form>
+    }
+    else if (_error is null)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="Loading payment" />
+    }
+</div>
+
+@code {
+    private List<CategoryItem>? _categories;
+    private string? _amount;
+    private string? _merchant;
+    private int _categoryId;
+    private bool _categoryChosen;
+    private string? _date;
+    private string? _paidWith;
+    private string? _note;
+    private string? _reviewText;
+    private string? _amountError;
+    private string? _error;
+    private bool _busy;
+    private bool _signInNeeded;
+    private bool _started;
+    private Guid? _shownId;
+
+    /// <summary>The payment to change. Empty when adding one.</summary>
+    [Parameter]
+    public Guid? Id { get; set; }
+
+    [CascadingParameter]
+    private MainLayout? Layout { get; set; }
+
+    private string Title => Id is null ? "Add payment" : "Edit payment";
+
+    /// <inheritdoc />
+    protected override async Task OnParametersSetAsync()
+    {
+        // Blazor keeps this page when going from editing to adding, so start again for another payment.
+        if (_started && _shownId == Id)
+        {
+            return;
+        }
+
+        _started = true;
+        _shownId = Id;
+        await LoadAsync();
+    }
+
+    private Task LoadAsync()
+    {
+        _categories = null;
+        _amount = _merchant = _paidWith = _note = _reviewText = _amountError = null;
+        _categoryChosen = false;
+
+        return RunAsync(async () =>
+        {
+            var id = Id;
+            var categories = await Api.GetCategoriesAsync();
+            var payment = id is { } known ? await Api.GetPaymentAsync(known) : null;
+            if (id != Id)
+            {
+                return;
+            }
+
+            // This runs in the browser, so today is the owner's today.
+            _date = Show(payment?.Date ?? DateOnly.FromDateTime(DateTime.Now));
+            _categoryId = payment?.CategoryId ?? categories.Single(c => c.IsFallback).Id;
+            _amount = payment?.AmountCents is { } cents ? AmountParser.Format(cents).TrimEnd('€', '\u00A0') : null;
+            _merchant = payment?.Merchant;
+            _paidWith = payment?.PaidWith;
+            _note = payment?.Note;
+            _reviewText = payment is { NeedsReview: true } ? payment.RawText : null;
+            _categories = categories;
+        });
+    }
+
+    private async Task ChangeMerchantAsync(string? merchant)
+    {
+        _merchant = merchant;
+        if (Id is not null || _categoryChosen || string.IsNullOrWhiteSpace(merchant))
+        {
+            return;
+        }
+
+        try
+        {
+            var suggestion = await Api.SuggestCategoryAsync(merchant);
+
+            // The owner may have typed or chosen something else in the meantime.
+            if (!_categoryChosen && _merchant == merchant)
+            {
+                _categoryId = suggestion.Id;
+            }
+        }
+        catch (ApiException)
+        {
+            // Only a preview. The server finds the category again when saving.
+        }
+    }
+
+    private void ChooseCategory(int id)
+    {
+        _categoryId = id;
+        _categoryChosen = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        _amountError = null;
+        if (!AmountParser.TryParseCents(_amount, out var cents) || cents == 0)
+        {
+            _amountError = "Enter an amount, such as 12,50.";
+            return;
+        }
+
+        // Only a category the owner chose is sent, because the server remembers it for the shop.
+        var payment = new SavePayment(
+            cents, _merchant, _categoryChosen ? _categoryId : null,
+            DateOnly.TryParseExact(_date, "yyyy-MM-dd", out var date) ? date : null, _paidWith, _note);
+
+        await RunAsync(async () =>
+        {
+            await (Id is { } id ? Api.ChangePaymentAsync(id, payment) : Api.AddPaymentAsync(payment));
+            Navigation.NavigateTo("");
+        });
+    }
+
+    private Task DeleteAsync() => RunAsync(async () =>
+    {
+        var id = Id!.Value;
+        await Api.DeletePaymentAsync(id);
+        Navigation.NavigateTo("");
+        Layout?.OfferUndo(id);
+    });
+
+    private async Task ContinueAsync()
+    {
+        _signInNeeded = false;
+        if (_categories is null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        // Enter can submit the form again while the first request is still on its way.
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (SignInRequiredException)
+        {
+            _signInNeeded = true;
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string CategoryName(int id) => _categories?.FirstOrDefault(c => c.Id == id)?.Name ?? "";
+
+    private static string Show(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+}

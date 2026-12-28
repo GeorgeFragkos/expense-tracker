@@ -48,6 +48,7 @@ public sealed class AppStyleTests(AppFactory factory) : IClassFixture<AppFactory
                 (colours.Primary, colours.Background),
                 (colours.Primary, colours.Surface),
                 (colours.PrimaryContrastText, colours.Primary),
+                (new MudColor(colours.InfoDarken), colours.Background),
                 (new MudColor(colours.WarningDarken), colours.Background),
                 (new MudColor(colours.ErrorDarken), colours.Background)
             ],

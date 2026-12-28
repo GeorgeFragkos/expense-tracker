@@ -87,6 +87,19 @@ h1:focus {
     padding: 0.75rem 0;
 }
 
+/* The whole row opens the payment. */
+.payment-link {
+    color: inherit;
+    display: block;
+    margin: -0.75rem 0;
+    padding: 0.75rem 0;
+    text-decoration: none;
+}
+
+.payment-link:focus-visible {
+    outline: 3px solid var(--mud-palette-primary);
+}
+
 /* Long shop names wrap instead of pushing the amount off the screen. */
 .payment-shop {
     min-width: 0;

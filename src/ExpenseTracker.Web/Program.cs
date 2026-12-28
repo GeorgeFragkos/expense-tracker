@@ -48,6 +48,7 @@ api.MapAuth();
 api.MapCapture();
 api.MapCaptureKey();
 api.MapListPayments();
+api.MapEditPayments();
 api.MapCategories();
 
 app.MapDefaultEndpoints();
