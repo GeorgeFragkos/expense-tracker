@@ -10,6 +10,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 {
     public DbSet<Payment> Payments => Set<Payment>();
 
+    public DbSet<RecurringPayment> RecurringPayments => Set<RecurringPayment>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<MerchantRule> MerchantRules => Set<MerchantRule>();
@@ -36,8 +38,17 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
             payment.HasIndex(p => p.Date);
             payment.HasIndex(p => p.CaptureFingerprint).IsUnique();
 
+            // No foreign key: repeating payments are never removed, and adding one would rebuild the whole table.
+            payment.HasIndex(p => new { p.RecurringPaymentId, p.RecurringDueDate }).IsUnique();
+
             // Payments must be moved to another category first, never deleted with it.
             payment.HasOne<Category>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RecurringPayment>(recurring =>
+        {
+            recurring.Property(r => r.Frequency).HasConversion<string>();
+            recurring.HasOne<Category>().WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         modelBuilder.Entity<Category>(category =>

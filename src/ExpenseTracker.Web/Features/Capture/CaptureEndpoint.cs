@@ -6,6 +6,7 @@ using ExpenseTracker.Web.Client.Money;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
 using ExpenseTracker.Web.Features.Categories;
+using ExpenseTracker.Web.Features.Recurring;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -35,6 +36,7 @@ public static partial class CaptureEndpoint
         AppDbContext db,
         OwnerClock ownerClock,
         MerchantRules rules,
+        RecurringCatchUp catchUp,
         TimeProvider time,
         ILogger<Payment> logger)
     {
@@ -86,6 +88,17 @@ public static partial class CaptureEndpoint
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        try
+        {
+            await catchUp.RunAsync(cancellationToken);
+        }
+        catch (Exception error)
+        {
+            // The payment is saved, so the phone must not get an error. The next visit tries again.
+            LogCatchUpFailed(logger, error);
+        }
+
         return TypedResults.Ok(new CaptureResponse(isRepeat ? "already-saved" : "saved"));
     }
 
@@ -123,4 +136,7 @@ public static partial class CaptureEndpoint
     // Never log the shop, amount or card.
     [LoggerMessage(Level = LogLevel.Information, Message = "Saved payment {PaymentId}. Needs review: {NeedsReview}")]
     private static partial void LogSaved(ILogger logger, Guid paymentId, bool needsReview);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Recurring payments could not be added")]
+    private static partial void LogCatchUpFailed(ILogger logger, Exception error);
 }

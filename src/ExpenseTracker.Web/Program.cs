@@ -4,6 +4,7 @@ using ExpenseTracker.Web.Features.Auth;
 using ExpenseTracker.Web.Features.Capture;
 using ExpenseTracker.Web.Features.Categories;
 using ExpenseTracker.Web.Features.Payments;
+using ExpenseTracker.Web.Features.Recurring;
 using ExpenseTracker.Web.Features.Summary;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -17,6 +18,7 @@ builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlite($"Data Source={services.GetRequiredService<StoragePaths>().DatabaseFile}"));
 builder.Services.AddScoped<OwnerClock>();
 builder.Services.AddScoped<MerchantRules>();
+builder.Services.AddScoped<RecurringCatchUp>();
 builder.Services.AddOwnerSignIn(builder.Configuration);
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -52,6 +54,7 @@ api.MapListPayments();
 api.MapEditPayments();
 api.MapCategories();
 api.MapSummary();
+api.MapRecurring();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();

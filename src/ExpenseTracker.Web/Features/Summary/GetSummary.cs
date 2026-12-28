@@ -2,6 +2,7 @@ using System.Globalization;
 using ExpenseTracker.Web.Client.Contracts;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Payments;
+using ExpenseTracker.Web.Features.Recurring;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,7 +15,8 @@ public static class GetSummary
     private const int LatestCount = 10;
 
     /// <summary>Adds the endpoint.</summary>
-    public static void MapSummary(this IEndpointRouteBuilder api) => api.MapGet("/summary", SummariseAsync);
+    public static void MapSummary(this IEndpointRouteBuilder api) =>
+        api.MapGet("/summary", SummariseAsync).WithCatchUp();
 
     private static async Task<Results<Ok<MonthSummary>, ProblemHttpResult>> SummariseAsync(
         AppDbContext db, OwnerClock ownerClock, CancellationToken cancellationToken, string? month = null)

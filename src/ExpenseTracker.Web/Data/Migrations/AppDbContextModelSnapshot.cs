@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261228091106_AddMerchantRules";
+    public override string LastMigrationId => "20261228095609_AddRecurringPayments";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -203,6 +203,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("RawText")
                     .HasColumnType("TEXT");
 
+                b.Property<DateOnly?>("RecurringDueDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("RecurringPaymentId")
+                    .HasColumnType("INTEGER");
+
                 b.Property<string>("Source")
                     .IsRequired()
                     .HasColumnType("TEXT");
@@ -216,7 +222,58 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("Date");
 
+                b.HasIndex("RecurringPaymentId", "RecurringDueDate")
+                    .IsUnique();
+
                 b.ToTable("Payments");
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.RecurringPayment", b =>
+            {
+                b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("INTEGER");
+
+                b.Property<long>("AmountCents")
+                    .HasColumnType("INTEGER");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("INTEGER");
+
+                b.Property<DateTime?>("DeletedUtc")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("EndDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Frequency")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<bool>("IsPaused")
+                    .HasColumnType("INTEGER");
+
+                b.Property<string>("Merchant")
+                    .IsRequired()
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly?>("NextDueDate")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Note")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("PaidWith")
+                    .HasColumnType("TEXT");
+
+                b.Property<DateOnly>("StartDate")
+                    .HasColumnType("TEXT");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("RecurringPayments");
             });
 
         modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityUser", b =>
@@ -357,6 +414,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.Payment", b =>
+            {
+                b.HasOne("ExpenseTracker.Web.Data.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.RecurringPayment", b =>
             {
                 b.HasOne("ExpenseTracker.Web.Data.Category", null)
                     .WithMany()
