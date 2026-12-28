@@ -1,0 +1,128 @@
+@page "/settings/downloads"
+@using System.Globalization
+@implements IAsyncDisposable
+@inject ApiClient Api
+@inject IJSRuntime JS
+
+<PageTitle>Download your data</PageTitle>
+
+<MudButton Href="settings" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Settings</MudButton>
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Download your data</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_ready is not null)
+{
+    <MudAlert Severity="Severity.Info" role="status" Class="mb-4">Your file is ready.</MudAlert>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mb-6" Disabled="_busy"
+               OnClick="() => RunAsync(() => SaveAsync(_ready))">Save file</MudButton>
+}
+
+<MudText Typo="Typo.h6" HtmlTag="h2">Full copy</MudText>
+<MudText>
+    Everything in the app. You need this file to get your payments back if something goes wrong.
+    Save one every month.
+</MudText>
+<MudText Class="my-4">It holds all your payments and your login details, so keep it somewhere private.</MudText>
+@if (_settings is not null)
+{
+    <MudText Class="mb-4">Last full copy: @(_settings.LastBackupUtc is { } saved ? Show(saved) : "never")</MudText>
+}
+<MudButton Variant="Variant.Outlined" Disabled="_busy"
+           OnClick="() => DownloadAsync(Api.DownloadDatabaseAsync, isBackup: true)">Download full copy</MudButton>
+
+<MudDivider Class="my-8" />
+
+<MudText Typo="Typo.h6" HtmlTag="h2">Spreadsheet file</MudText>
+<MudText Class="mb-4">A list of your payments for Excel, Numbers or Google Sheets. It cannot be used to restore the app.</MudText>
+<MudButton Variant="Variant.Outlined" Disabled="_busy"
+           OnClick="() => DownloadAsync(Api.DownloadPaymentsAsync, isBackup: false)">Download spreadsheet file</MudButton>
+
+@code {
+    private SettingsInfo? _settings;
+    private ReadyFile? _ready;
+    private IJSObjectReference? _module;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout? Layout { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => RunAsync(async () => _settings = await Api.GetSettingsAsync());
+
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.DisposeAsync();
+        }
+    }
+
+    private Task DownloadAsync(Func<Task<DownloadedFile>> download, bool isBackup) => RunAsync(async () =>
+    {
+        _ready = null;
+        await SaveAsync(new ReadyFile(await download(), isBackup));
+    });
+
+    private async Task SaveAsync(ReadyFile ready)
+    {
+        var result = await SaveOnDeviceAsync(ready.File);
+        _ready = result == "tap" ? ready : null;
+        if (result is "cancelled" or "failed")
+        {
+            _error = "The file was not saved. Try again.";
+        }
+        else if (result == "saved" && ready.IsBackup)
+        {
+            await Api.ConfirmBackupAsync();
+            _settings = await Api.GetSettingsAsync();
+        }
+    }
+
+    /// <summary>Returns "saved", "cancelled", "failed", or "tap" when the phone needs another tap first.</summary>
+    private async Task<string> SaveOnDeviceAsync(DownloadedFile file)
+    {
+        try
+        {
+            _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./save-file.js");
+            return await _module.InvokeAsync<string>("saveFile", file.Name, file.Type, file.Content);
+        }
+        catch (JSException)
+        {
+            return "failed";
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (SignInRequiredException)
+        {
+            await (Layout?.ShowSignInAsync() ?? Task.CompletedTask);
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // This runs in the browser, so local time is the owner's time.
+    private static string Show(DateTime utc) => utc.ToLocalTime().ToString("d MMM yyyy, HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>A downloaded file that is not saved yet.</summary>
+    private sealed record ReadyFile(DownloadedFile File, bool IsBackup);
+}

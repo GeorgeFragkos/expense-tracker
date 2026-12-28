@@ -56,6 +56,32 @@ The database is in `C:\home\data\expense-tracker`. Azure keeps this folder when 
 
 The free plan makes no backups. Deleting the web app deletes the data.
 
+## Back up
+
+In the app, open **Settings**, **Download your data**, **Download full copy**. The file holds all your payments and a protected form of your password, so keep it somewhere private. The home screen reminds you when your last copy is more than 30 days old.
+
+## Restore a backup
+
+This replaces everything in the app with what was in the backup, including the password and shortcut key from that time.
+
+1. In the portal, open your web app and select **Stop**.
+2. Open **Development Tools**, **Advanced Tools**, **Go**. In the new page, open **Debug console**, **CMD**.
+3. Go to the data folder:
+   ```
+   cd C:\home\data\expense-tracker
+   ```
+4. Keep the current database, in case you need it again:
+   ```
+   ren app.db app.old.db
+   ```
+   If the list also shows `app.db-journal`, rename it too, to `app.old.db-journal`. It belongs to the old database and would damage the new one.
+5. Drag your backup file from your computer onto the file list. Then rename it, using its real name:
+   ```
+   ren expense-tracker-backup-2026-01-31.db app.db
+   ```
+6. In the portal, select **Start**, and open the app. If the backup comes from an older version, the app updates it.
+7. Check your payments. Then delete `app.old.db`.
+
 ## Costs
 
 F1 is free. When you move to a pay-as-you-go subscription, create a small budget alert under **Cost Management**. An alert only sends an email; it does not stop charges.

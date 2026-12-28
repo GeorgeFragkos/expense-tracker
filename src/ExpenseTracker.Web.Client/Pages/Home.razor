@@ -58,6 +58,11 @@
         </a>
     }
 
+    @if (_summary.BackupDue)
+    {
+        <a class="review-link" href="settings/downloads">Time to save a backup</a>
+    }
+
     @if (_summary.Latest.Count > 0)
     {
         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mt-6">
