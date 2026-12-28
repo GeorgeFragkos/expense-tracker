@@ -1,0 +1,28 @@
+@using System.Globalization
+
+@* One payment in a list. The whole row opens it. *@
+<li>
+    <a class="payment-link" href="payments/@Payment.Id">
+        <MudStack Row="true" Justify="Justify.SpaceBetween" Spacing="4">
+            <div class="payment-shop">
+                <MudText>@(Payment.Merchant ?? "Unknown shop")</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    @Payment.CategoryName, @Payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                </MudText>
+            </div>
+            <MudText Class="payment-amount">
+                @(Payment.AmountCents is { } cents ? AmountParser.Format(cents) : "Amount missing")
+            </MudText>
+        </MudStack>
+        @if (Payment.NeedsReview)
+        {
+            <span class="review-mark">Needs review</span>
+        }
+    </a>
+</li>
+
+@code {
+    /// <summary>The payment to show.</summary>
+    [Parameter, EditorRequired]
+    public PaymentItem Payment { get; set; } = null!;
+}

@@ -157,3 +157,105 @@ h1:focus {
     height: 44px;
     width: 44px;
 }
+
+.month {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+}
+
+.month .mud-icon-button {
+    height: 44px;
+    width: 44px;
+}
+
+.month-total {
+    font-size: 3.25rem;
+    font-weight: 300;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    margin: 0.25rem 0 1.25rem;
+    text-align: center;
+}
+
+.category-bar {
+    border-radius: 7px;
+    display: flex;
+    gap: 2px;
+    height: 14px;
+    overflow: hidden;
+}
+
+/* A tiny share stays visible. */
+.category-bar span {
+    flex-basis: 0;
+    min-width: 3px;
+}
+
+.category-totals {
+    column-gap: 1.5rem;
+    display: grid;
+    font-size: 0.9375rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    list-style: none;
+    margin-top: 0.75rem;
+}
+
+.category-totals li {
+    align-items: baseline;
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.375rem 0;
+}
+
+.category-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.category-dot {
+    border-radius: 50%;
+    flex-shrink: 0;
+    height: 10px;
+    width: 10px;
+}
+
+/* Tested so that every pair differs, also for people who are colour-blind. Test again after a change. */
+.category-colour { background: #75857c; }
+.category-1 { background: #006b48; }
+.category-2 { background: #b12c09; }
+.category-3 { background: #659714; }
+.category-4 { background: #1d97ac; }
+.category-5 { background: #2653d0; }
+.category-6 { background: #f24b84; }
+.category-7 { background: #986fea; }
+.category-8 { background: #9c209a; }
+
+@media (prefers-color-scheme: dark) {
+    .category-1 { background: #007454; }
+    .category-2 { background: #bc2f0f; }
+    .category-3 { background: #a9a001; }
+    .category-4 { background: #27aac0; }
+    .category-5 { background: #3e4ef5; }
+    .category-6 { background: #f8638f; }
+    .category-7 { background: #a37fff; }
+    .category-8 { background: #ba15ae; }
+}
+
+.review-link {
+    background: #ffe3a3;
+    border-radius: 10px;
+    color: #3d2a00;
+    display: block;
+    font-weight: 600;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+}
+
+@media (prefers-color-scheme: dark) {
+    .review-link {
+        background: #4a3a10;
+        color: #ffe3a3;
+    }
+}
