@@ -2,12 +2,13 @@
 @inject ApiClient Api
 @inject ISnackbar Snackbar
 
-<MudThemeProvider Theme="Theme" />
+@* Follows the phone's light or dark mode. *@
+<MudThemeProvider @ref="_themeProvider" Theme="AppTheme.Theme" @bind-IsDarkMode="_dark" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudContainer MaxWidth="MaxWidth.Small" Class="py-6">
+<MudContainer MaxWidth="MaxWidth.Small" Class="app-content">
     @if (_state is null)
     {
         <MudStack AlignItems="AlignItems.Center" Class="py-12" role="status">
@@ -28,13 +29,13 @@
     }
     else if (_state.SignedIn)
     {
-        <nav class="main-nav" aria-label="Main">
-            <NavLink href="" Match="NavLinkMatch.All">Payments</NavLink>
-            <NavLink href="settings">Settings</NavLink>
-        </nav>
         <CascadingValue Value="this" IsFixed="true">
             @Body
         </CascadingValue>
+        <nav class="main-nav" aria-label="Main">
+            <NavLink href="" Match="NavLinkMatch.All"><MudIcon Icon="@Icons.Material.Rounded.ReceiptLong" />Payments</NavLink>
+            <NavLink href="settings"><MudIcon Icon="@Icons.Material.Rounded.Tune" />Settings</NavLink>
+        </nav>
     }
     else if (_state.NeedsSetup)
     {
@@ -54,9 +55,22 @@
     private AuthState? _state;
     private bool _failed;
     private bool _slow;
+    private bool _dark;
+    private MudThemeProvider _themeProvider = null!;
 
     /// <inheritdoc />
     protected override Task OnInitializedAsync() => LoadStateAsync();
+
+    /// <inheritdoc />
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // The theme reports only later changes, so ask for the mode the phone is in now.
+        if (firstRender && await _themeProvider.GetSystemDarkModeAsync())
+        {
+            _dark = true;
+            StateHasChanged();
+        }
+    }
 
     private async Task LoadStateAsync()
     {
@@ -112,13 +126,4 @@
         // Pages call this, and Blazor then redraws only the page. Without this the screen stays empty.
         StateHasChanged();
     }
-
-    // Use the device's own font, so no font is downloaded from another company.
-    private static readonly MudTheme Theme = new()
-    {
-        Typography = new Typography
-        {
-            Default = new DefaultTypography { FontFamily = ["system-ui", "-apple-system", "sans-serif"] }
-        }
-    };
 }

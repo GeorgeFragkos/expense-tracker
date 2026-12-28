@@ -44,7 +44,7 @@ else
                 </MudStack>
                 @if (payment.NeedsReview)
                 {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Warning" Class="ml-0" Style="color: black">Needs review</MudChip>
+                    <span class="review-mark">Needs review</span>
                     <MudText Typo="Typo.body2" Class="payment-raw">@payment.RawText</MudText>
                 }
             </li>

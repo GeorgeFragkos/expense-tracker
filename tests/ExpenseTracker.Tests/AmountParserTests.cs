@@ -61,9 +61,9 @@ public sealed class AmountParserTests
     }
 
     [Theory]
-    [InlineData(123456, "€1,234.56")]
-    [InlineData(5, "€0.05")]
-    [InlineData(0, "€0.00")]
+    [InlineData(123456, "1.234,56\u00A0€")]
+    [InlineData(5, "0,05\u00A0€")]
+    [InlineData(0, "0,00\u00A0€")]
     public void Formats_the_same_in_every_language(long cents, string expected)
     {
         var original = CultureInfo.CurrentCulture;

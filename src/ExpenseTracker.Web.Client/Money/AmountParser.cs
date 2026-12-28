@@ -41,8 +41,10 @@ public static partial class AmountParser
         return true;
     }
 
-    /// <summary>Writes an amount such as "€1,234.56", the same in every language.</summary>
-    public static string Format(long cents) => string.Create(CultureInfo.InvariantCulture, $"€{cents / 100m:N2}");
+    /// <summary>Writes an amount such as "1.234,56 €", the same in every language.</summary>
+    public static string Format(long cents) => (cents / 100m).ToString("N2", Euros) + "\u00A0€";
+
+    private static readonly NumberFormatInfo Euros = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = "." };
 
     // Three digits after a single separator are thousands, so "1.234" is 1234 euros.
     // A space counts only as a thousands separator. "12 50" is unclear, so it does not match.
