@@ -46,7 +46,7 @@
 
     @if (_summary.NeedsReviewCount > 0)
     {
-        <a class="review-link" href="payments">
+        <a class="review-link" href="payments?review=true">
             @(_summary.NeedsReviewCount == 1 ? "1 payment needs review" : $"{_summary.NeedsReviewCount} payments need review")
         </a>
     }
@@ -94,6 +94,7 @@ else if (_error is null)
         if (Layout is not null)
         {
             Layout.PaymentRestored += ShowRestoredAsync;
+            Layout.PaymentsUrl = "payments";
         }
 
         return RefreshAsync();

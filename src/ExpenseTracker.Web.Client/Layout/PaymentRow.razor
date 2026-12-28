@@ -10,9 +10,12 @@
                     @Payment.CategoryName, @Payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
                 </MudText>
             </div>
-            <MudText Class="payment-amount">
-                @(Payment.AmountCents is { } cents ? AmountParser.Format(cents) : "Amount missing")
-            </MudText>
+            <div class="payment-side">
+                <MudText Class="payment-amount">
+                    @(Payment.AmountCents is { } cents ? AmountParser.Format(cents) : "Amount missing")
+                </MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Source</MudText>
+            </div>
         </MudStack>
         @if (Payment.NeedsReview)
         {
@@ -25,4 +28,6 @@
     /// <summary>The payment to show.</summary>
     [Parameter, EditorRequired]
     public PaymentItem Payment { get; set; } = null!;
+
+    private string Source => Payment.Source == PaymentSource.ApplePay ? "Apple Pay" : Payment.Source.ToString();
 }

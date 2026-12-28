@@ -117,6 +117,9 @@
         await ShowSignInAsync();
     }
 
+    /// <summary>The payment list with its last filters, so editing a payment can return to it.</summary>
+    public string PaymentsUrl { get; set; } = "payments";
+
     /// <summary>Runs when a payment comes back, so a list on the screen can show it again.</summary>
     public event Func<Task>? PaymentRestored;
 

@@ -14,7 +14,7 @@
 }
 
 <div hidden="@_signInNeeded">
-    <MudButton Href="payments" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Payments</MudButton>
+    <MudButton Href="@ListUrl" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Payments</MudButton>
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Title</MudText>
 
     @if (_error is not null)
@@ -90,6 +90,9 @@
 
     [CascadingParameter]
     private MainLayout? Layout { get; set; }
+
+    // A new payment may not match the last filters, so adding returns to the full list.
+    private string ListUrl => Id is null ? "payments" : Layout?.PaymentsUrl ?? "payments";
 
     private string Title => Id is null ? "Add payment" : "Edit payment";
 
@@ -182,7 +185,7 @@
         await RunAsync(async () =>
         {
             await (Id is { } id ? Api.ChangePaymentAsync(id, payment) : Api.AddPaymentAsync(payment));
-            Navigation.NavigateTo("payments");
+            Navigation.NavigateTo(ListUrl);
         });
     }
 
@@ -190,7 +193,7 @@
     {
         var id = Id!.Value;
         await Api.DeletePaymentAsync(id);
-        Navigation.NavigateTo("payments");
+        Navigation.NavigateTo(ListUrl);
         Layout?.OfferUndo(id);
     });
 
