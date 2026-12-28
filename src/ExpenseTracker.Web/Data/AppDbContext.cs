@@ -12,6 +12,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<MerchantRule> MerchantRules => Set<MerchantRule>();
+
     public DbSet<CaptureKey> CaptureKeys => Set<CaptureKey>();
 
     public DbSet<AppSettings> Settings => Set<AppSettings>();
@@ -52,6 +54,14 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : Ident
                 new Category { Id = 7, Name = "Shopping" },
                 new Category { Id = 8, Name = "Fun" },
                 new Category { Id = 9, Name = "Other", IsFallback = true });
+        });
+
+        modelBuilder.Entity<MerchantRule>(rule =>
+        {
+            rule.HasKey(r => r.MerchantKey);
+
+            // Without its category a shop has nothing to remember, so it uses the fallback again.
+            rule.HasOne<Category>().WithMany().HasForeignKey(r => r.CategoryId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<AppSettings>().HasData(new AppSettings { TimeZoneId = "UTC" });

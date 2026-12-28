@@ -15,7 +15,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226142625_AddCaptureKey";
+    public override string LastMigrationId => "20261228091106_AddMerchantRules";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -144,6 +144,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                         IsFallback = true,
                         Name = "Other"
                     });
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.MerchantRule", b =>
+            {
+                b.Property<string>("MerchantKey")
+                    .HasColumnType("TEXT");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("INTEGER");
+
+                b.HasKey("MerchantKey");
+
+                b.HasIndex("CategoryId");
+
+                b.ToTable("MerchantRules");
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.Payment", b =>
@@ -330,6 +345,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("AspNetUserTokens");
+            });
+
+        modelBuilder.Entity("ExpenseTracker.Web.Data.MerchantRule", b =>
+            {
+                b.HasOne("ExpenseTracker.Web.Data.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("ExpenseTracker.Web.Data.Payment", b =>

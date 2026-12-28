@@ -5,6 +5,7 @@ using ExpenseTracker.Web.Client.Contracts;
 using ExpenseTracker.Web.Client.Money;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
+using ExpenseTracker.Web.Features.Categories;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,7 @@ public static partial class CaptureEndpoint
         [FromHeader(Name = "X-Capture-Key")] string? key,
         AppDbContext db,
         OwnerClock ownerClock,
+        MerchantRules rules,
         TimeProvider time,
         ILogger<Payment> logger)
     {
@@ -68,7 +70,7 @@ public static partial class CaptureEndpoint
             {
                 AmountCents = amountIsRead ? cents : null,
                 Merchant = Clean(request.Merchant),
-                CategoryId = await db.Categories.Where(c => c.IsFallback).Select(c => c.Id).SingleAsync(cancellationToken),
+                CategoryId = await rules.ResolveAsync(request.Merchant, cancellationToken),
                 Date = timeIsRead ? DateOnly.FromDateTime(occurredAt.DateTime) : await ownerClock.TodayAsync(cancellationToken),
                 OccurredUtc = timeIsRead ? occurredAt.UtcDateTime : now,
                 PaidWith = Clean(request.Card),

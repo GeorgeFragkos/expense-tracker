@@ -2,6 +2,7 @@ using ExpenseTracker.Web.Components;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Auth;
 using ExpenseTracker.Web.Features.Capture;
+using ExpenseTracker.Web.Features.Categories;
 using ExpenseTracker.Web.Features.Payments;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,7 @@ builder.Services.AddSingleton(services => StoragePaths.From(services.GetRequired
 builder.Services.AddDbContext<AppDbContext>((services, options) =>
     options.UseSqlite($"Data Source={services.GetRequiredService<StoragePaths>().DatabaseFile}"));
 builder.Services.AddScoped<OwnerClock>();
+builder.Services.AddScoped<MerchantRules>();
 builder.Services.AddOwnerSignIn(builder.Configuration);
 builder.Services.AddValidation();
 builder.Services.AddProblemDetails();
@@ -46,6 +48,7 @@ api.MapAuth();
 api.MapCapture();
 api.MapCaptureKey();
 api.MapListPayments();
+api.MapCategories();
 
 app.MapDefaultEndpoints();
 app.MapStaticAssets();
