@@ -23,12 +23,16 @@ public static class ListPayments
         var items = await payments
             .OrderByDescending(p => p.OccurredUtc).ThenByDescending(p => p.Id)
             .Skip(Math.Max(skip, 0)).Take(Math.Clamp(take, 1, MaxTake))
-            .Select(p => new PaymentItem(
-                p.Id, p.AmountCents, p.Merchant, p.CategoryId,
-                db.Categories.Where(c => c.Id == p.CategoryId).Select(c => c.Name).Single(),
-                p.Date, p.PaidWith, p.Note, p.Source, p.NeedsReview, p.RawText))
+            .ToItems(db)
             .ToListAsync(cancellationToken);
 
         return TypedResults.Ok(new PaymentPage(items, total));
     }
+
+    /// <summary>Reads payments in the form the pages use.</summary>
+    internal static IQueryable<PaymentItem> ToItems(this IQueryable<Payment> payments, AppDbContext db) =>
+        payments.Select(p => new PaymentItem(
+            p.Id, p.AmountCents, p.Merchant, p.CategoryId,
+            db.Categories.Where(c => c.Id == p.CategoryId).Select(c => c.Name).Single(),
+            p.Date, p.PaidWith, p.Note, p.Source, p.NeedsReview, p.RawText));
 }

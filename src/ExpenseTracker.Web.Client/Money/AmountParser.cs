@@ -7,7 +7,7 @@ namespace ExpenseTracker.Web.Client.Money;
 public static partial class AmountParser
 {
     // One million euros. Anything above is far more likely to be a mistake than a payment.
-    private const long MaxCents = 100_000_000;
+    public const long MaxCents = 100_000_000;
 
     /// <summary>
     /// Reads an amount such as "12,50 €" or "1.234,56". Returns false when the text is unclear,

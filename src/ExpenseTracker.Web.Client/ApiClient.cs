@@ -24,6 +24,26 @@ public sealed class ApiClient(HttpClient http)
     public Task<PaymentPage> GetPaymentsAsync(int skip, int take) =>
         SendAsync<PaymentPage>(() => http.GetAsync($"api/payments?skip={skip}&take={take}"));
 
+    /// <summary>Gets one payment.</summary>
+    public Task<PaymentItem> GetPaymentAsync(Guid id) => SendAsync<PaymentItem>(() => http.GetAsync($"api/payments/{id}"));
+
+    /// <summary>Adds a payment.</summary>
+    public Task AddPaymentAsync(SavePayment payment) => SendAsync(() => http.PostAsJsonAsync("api/payments", payment));
+
+    /// <summary>Changes a payment.</summary>
+    public Task ChangePaymentAsync(Guid id, SavePayment payment) =>
+        SendAsync(() => http.PutAsJsonAsync($"api/payments/{id}", payment));
+
+    /// <summary>Deletes a payment. It can still be restored.</summary>
+    public Task DeletePaymentAsync(Guid id) => SendAsync(() => http.DeleteAsync($"api/payments/{id}"));
+
+    /// <summary>Brings a deleted payment back.</summary>
+    public Task RestorePaymentAsync(Guid id) => SendAsync(() => http.PostAsync($"api/payments/{id}/restore", null));
+
+    /// <summary>Gets the category remembered for a shop, or the fallback.</summary>
+    public Task<CategoryItem> SuggestCategoryAsync(string merchant) =>
+        SendAsync<CategoryItem>(() => http.GetAsync($"api/categories/suggestion?merchant={Uri.EscapeDataString(merchant)}"));
+
     /// <summary>Gets all categories, with the fallback last.</summary>
     public Task<List<CategoryItem>> GetCategoriesAsync() =>
         SendAsync<List<CategoryItem>>(() => http.GetAsync("api/categories"));
