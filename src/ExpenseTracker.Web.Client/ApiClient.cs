@@ -113,6 +113,32 @@ public sealed class ApiClient(HttpClient http)
     public Task<NewCaptureKey> ReplaceCaptureKeyAsync() =>
         SendAsync<NewCaptureKey>(() => http.PostAsync("api/capture-key", null));
 
+    /// <summary>Gets the time zone and the time of the last full copy.</summary>
+    public Task<SettingsInfo> GetSettingsAsync() => SendAsync<SettingsInfo>(() => http.GetAsync("api/settings"));
+
+    /// <summary>Changes the time zone that decides what "today" is.</summary>
+    public Task SaveTimeZoneAsync(string timeZoneId) =>
+        SendAsync(() => http.PutAsJsonAsync("api/settings/time-zone", new SaveTimeZone(timeZoneId)));
+
+    /// <summary>Gets all payments as a file for spreadsheets.</summary>
+    public Task<DownloadedFile> DownloadPaymentsAsync() => DownloadAsync("api/export/csv");
+
+    /// <summary>Gets a full copy of the database.</summary>
+    public Task<DownloadedFile> DownloadDatabaseAsync() => DownloadAsync("api/export/database");
+
+    /// <summary>Tells the server that the full copy was saved, so the reminder can wait.</summary>
+    public Task ConfirmBackupAsync() => SendAsync(() => http.PostAsync("api/export/database/saved", null));
+
+    private async Task<DownloadedFile> DownloadAsync(string url)
+    {
+        using var response = await GetResponseAsync(() => http.GetAsync(url));
+        var headers = response.Content.Headers;
+        return new DownloadedFile(
+            headers.ContentDisposition?.FileNameStar ?? "download",
+            headers.ContentType?.MediaType ?? "application/octet-stream",
+            await response.Content.ReadAsByteArrayAsync());
+    }
+
     private static async Task<T> SendAsync<T>(Func<Task<HttpResponseMessage>> send)
     {
         using var response = await GetResponseAsync(send);
@@ -158,6 +184,9 @@ public sealed class ApiClient(HttpClient http)
 
     private sealed record Problem(string? Detail);
 }
+
+/// <summary>A file from the server, ready to be saved on this device.</summary>
+public sealed record DownloadedFile(string Name, string Type, byte[] Content);
 
 /// <summary>A problem with a message that can be shown to the owner.</summary>
 public class ApiException(string message) : Exception(message);

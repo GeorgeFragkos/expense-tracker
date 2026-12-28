@@ -26,7 +26,8 @@ public static class DatabaseStartup
         await database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE", cancellationToken);
     }
 
-    private static void Copy(string from, string to)
+    /// <summary>Copies a database safely, even while the app is using it.</summary>
+    internal static void Copy(string from, string to)
     {
         // Without pooling, both files are closed again as soon as the copy is done.
         using var source = new SqliteConnection($"Data Source={from};Pooling=False");

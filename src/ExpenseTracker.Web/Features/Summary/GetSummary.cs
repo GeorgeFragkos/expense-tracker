@@ -2,6 +2,7 @@ using System.Globalization;
 using ExpenseTracker.Web.Client.Contracts;
 using ExpenseTracker.Web.Data;
 using ExpenseTracker.Web.Features.Duplicates;
+using ExpenseTracker.Web.Features.Export;
 using ExpenseTracker.Web.Features.Payments;
 using ExpenseTracker.Web.Features.Recurring;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -20,7 +21,7 @@ public static class GetSummary
         api.MapGet("/summary", SummariseAsync).WithCatchUp();
 
     private static async Task<Results<Ok<MonthSummary>, ProblemHttpResult>> SummariseAsync(
-        AppDbContext db, OwnerClock ownerClock, CancellationToken cancellationToken, string? month = null)
+        AppDbContext db, OwnerClock ownerClock, TimeProvider time, CancellationToken cancellationToken, string? month = null)
     {
         DateOnly day;
         if (month is null)
@@ -53,6 +54,16 @@ public static class GetSummary
                 .OrderByDescending(t => t.TotalCents).ThenBy(t => t.CategoryId)],
             latest,
             await existing.CountAsync(p => p.NeedsReview, cancellationToken),
-            await db.PossibleDuplicates().CountAsync(cancellationToken)));
+            await db.PossibleDuplicates().CountAsync(cancellationToken),
+            await IsBackupDueAsync(db, existing, time.GetUtcNow().UtcDateTime, cancellationToken)));
+    }
+
+    /// <summary>Counts from the last full copy, or from when the first payment was added.</summary>
+    private static async Task<bool> IsBackupDueAsync(
+        AppDbContext db, IQueryable<Payment> existing, DateTime now, CancellationToken cancellationToken)
+    {
+        var firstAdded = await existing.MinAsync(p => (DateTime?)p.CreatedUtc, cancellationToken);
+        var lastBackup = await db.Settings.Select(s => s.LastBackupUtc).SingleAsync(cancellationToken);
+        return firstAdded is not null && now - (lastBackup ?? firstAdded) > ExportEndpoints.BackupInterval;
     }
 }
