@@ -259,3 +259,25 @@ h1:focus {
         color: #ffe3a3;
     }
 }
+
+.payment-side {
+    flex-shrink: 0;
+    text-align: right;
+}
+
+.payment-filters {
+    display: block;
+    margin-bottom: 0.5rem;
+}
+
+.payment-filter-row {
+    align-items: center;
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.payment-filter-row .mud-select {
+    flex: 1;
+    min-width: 0;
+}

@@ -24,9 +24,23 @@ public sealed class ApiClient(HttpClient http)
     public Task<MonthSummary> GetSummaryAsync(string? month = null) =>
         SendAsync<MonthSummary>(() => http.GetAsync("api/summary" + (month is null ? "" : $"?month={month}")));
 
-    /// <summary>Gets part of the payment list, newest first.</summary>
-    public Task<PaymentPage> GetPaymentsAsync(int skip, int take) =>
-        SendAsync<PaymentPage>(() => http.GetAsync($"api/payments?skip={skip}&take={take}"));
+    /// <summary>Gets part of the payment list, newest first. Leave a filter out to include everything.</summary>
+    public Task<PaymentPage> GetPaymentsAsync(
+        int skip, int take, string? search = null, int? categoryId = null, bool review = false)
+    {
+        var url = $"api/payments?skip={skip}&take={take}&review={(review ? "true" : "false")}";
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            url += $"&search={Uri.EscapeDataString(search)}";
+        }
+
+        if (categoryId is { } id)
+        {
+            url += $"&categoryId={id}";
+        }
+
+        return SendAsync<PaymentPage>(() => http.GetAsync(url));
+    }
 
     /// <summary>Gets one payment.</summary>
     public Task<PaymentItem> GetPaymentAsync(Guid id) => SendAsync<PaymentItem>(() => http.GetAsync($"api/payments/{id}"));

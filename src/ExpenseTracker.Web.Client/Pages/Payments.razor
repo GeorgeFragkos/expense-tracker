@@ -1,6 +1,7 @@
 @page "/payments"
 @implements IDisposable
 @inject ApiClient Api
+@inject NavigationManager Navigation
 
 <PageTitle>Payments</PageTitle>
 
@@ -8,6 +9,22 @@
     <MudText Typo="Typo.h4" HtmlTag="h1">Payments</MudText>
     <MudButton OnClick="RefreshAsync" Disabled="_busy">Refresh</MudButton>
 </MudStack>
+
+<search class="payment-filters">
+    <MudTextField T="string" Value="_search" ValueChanged="SearchFor" Label="Search shops and notes" InputType="InputType.Search"
+                  Immediate="true" DebounceInterval="300" autocomplete="off" Variant="Variant.Outlined" Margin="Margin.Dense" />
+    <div class="payment-filter-row">
+        <MudSelect T="int" Value="CategoryId ?? AllCategories" ValueChanged="ChooseCategory" Label="Category"
+                   ToStringFunc="CategoryName" Variant="Variant.Outlined" Margin="Margin.Dense">
+            <MudSelectItem T="int" Value="AllCategories">All categories</MudSelectItem>
+            @foreach (var category in _categories ?? [])
+            {
+                <MudSelectItem T="int" Value="category.Id">@category.Name</MudSelectItem>
+            }
+        </MudSelect>
+        <MudCheckBox T="bool" Value="Review" ValueChanged="ShowReview" Label="Needs review" Color="Color.Primary" />
+    </div>
+</search>
 
 @if (_error is not null)
 {
@@ -20,6 +37,13 @@
     {
         <MudProgressLinear Indeterminate="true" aria-label="Loading payments" />
     }
+}
+else if (_payments.Count == 0 && IsFiltered)
+{
+    <MudStack AlignItems="AlignItems.Center" Class="mt-6">
+        <MudText role="status">@(Review && Search is null && CategoryId is null ? "Nothing needs review." : "No payments match.")</MudText>
+        <MudButton Href="payments">Show all</MudButton>
+    </MudStack>
 }
 else if (_payments.Count == 0)
 {
@@ -41,19 +65,39 @@ else
 
 @code {
     private const int PageSize = 50;
+    private const int AllCategories = 0;
 
+    private List<CategoryItem>? _categories;
     private List<PaymentItem>? _payments;
     private int _total;
+    private int _lastRequest;
+    private string? _search;
     private string? _error;
     private bool _busy;
+
+    // The filters are in the address, so other pages can link to a filtered list.
+    [SupplyParameterFromQuery]
+    private string? Search { get; set; }
+
+    [SupplyParameterFromQuery]
+    private int? CategoryId { get; set; }
+
+    [SupplyParameterFromQuery]
+    private bool Review { get; set; }
 
     [CascadingParameter]
     private MainLayout Layout { get; set; } = null!;
 
+    private bool IsFiltered => Search is not null || CategoryId is not null || Review;
+
     /// <inheritdoc />
-    protected override Task OnInitializedAsync()
+    protected override void OnInitialized() => Layout.PaymentRestored += ShowRestoredAsync;
+
+    /// <inheritdoc />
+    protected override Task OnParametersSetAsync()
     {
-        Layout.PaymentRestored += ShowRestoredAsync;
+        _search = Search;
+        Layout.PaymentsUrl = Navigation.ToBaseRelativePath(Navigation.Uri);
         return RefreshAsync();
     }
 
@@ -66,17 +110,38 @@ else
         StateHasChanged();
     }
 
+    private void SearchFor(string? text)
+    {
+        _search = text;
+        Filter("search", string.IsNullOrWhiteSpace(text) ? null : text);
+    }
+
+    private void ChooseCategory(int id) => Filter("categoryId", id == AllCategories ? null : id);
+
+    private void ShowReview(bool review) => Filter("review", review ? "true" : null);
+
+    // Replaces the address, so going back leaves the list instead of undoing each letter.
+    private void Filter(string name, object? value) => Navigation.NavigateTo(
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?> { [name] = value }), replace: true);
+
     private Task RefreshAsync() => LoadAsync(0);
 
     private Task LoadMoreAsync() => LoadAsync(_payments!.Count);
 
     private async Task LoadAsync(int skip)
     {
+        // Answers can arrive in a different order than the letters were typed, so only the last one counts.
+        var request = ++_lastRequest;
         _busy = true;
         _error = null;
         try
         {
-            var page = await Api.GetPaymentsAsync(skip, PageSize);
+            _categories ??= await Api.GetCategoriesAsync();
+            var page = await Api.GetPaymentsAsync(skip, PageSize, Search, CategoryId, Review);
+            if (request != _lastRequest)
+            {
+                return;
+            }
 
             // A payment that arrives in between moves the others down, so the next part can repeat some.
             _payments = skip == 0 ? [.. page.Items] : [.. _payments!.Concat(page.Items).DistinctBy(p => p.Id)];
@@ -86,13 +151,23 @@ else
         {
             await Layout.ShowSignInAsync();
         }
-        catch (ApiException error)
+        catch (ApiException error) when (request == _lastRequest)
         {
             _error = error.Message;
         }
+        catch (ApiException)
+        {
+            // An old search failed. The newer one shows its own result.
+        }
         finally
         {
-            _busy = false;
+            if (request == _lastRequest)
+            {
+                _busy = false;
+            }
         }
     }
+
+    private string CategoryName(int id) =>
+        id == AllCategories ? "All categories" : _categories?.FirstOrDefault(c => c.Id == id)?.Name ?? "";
 }
