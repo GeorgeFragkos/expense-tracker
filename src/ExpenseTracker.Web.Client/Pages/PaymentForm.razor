@@ -14,7 +14,7 @@
 }
 
 <div hidden="@_signInNeeded">
-    <MudButton Href="./" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Payments</MudButton>
+    <MudButton Href="payments" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Payments</MudButton>
     <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Title</MudText>
 
     @if (_error is not null)
@@ -182,7 +182,7 @@
         await RunAsync(async () =>
         {
             await (Id is { } id ? Api.ChangePaymentAsync(id, payment) : Api.AddPaymentAsync(payment));
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo("payments");
         });
     }
 
@@ -190,7 +190,7 @@
     {
         var id = Id!.Value;
         await Api.DeletePaymentAsync(id);
-        Navigation.NavigateTo("");
+        Navigation.NavigateTo("payments");
         Layout?.OfferUndo(id);
     });
 

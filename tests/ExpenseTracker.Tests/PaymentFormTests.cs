@@ -34,7 +34,7 @@ public sealed class PaymentFormTests : BunitContext
         form.Find("form").Submit();
 
         form.WaitForAssertion(() => Assert.Equal(expected, Assert.Single(_server.Saved).AmountCents));
-        Assert.Equal("https://localhost/", Services.GetRequiredService<NavigationManager>().Uri.Replace("http:", "https:"));
+        Assert.Equal("https://localhost/payments", Services.GetRequiredService<NavigationManager>().Uri.Replace("http:", "https:"));
     }
 
     [Theory]

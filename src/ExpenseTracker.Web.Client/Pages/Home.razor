@@ -1,0 +1,152 @@
+@page "/"
+@using System.Globalization
+@implements IDisposable
+@inject ApiClient Api
+
+<PageTitle>Home</PageTitle>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+    <MudButton OnClick="RefreshAsync" Disabled="_busy">Try again</MudButton>
+}
+
+@if (_summary is not null)
+{
+    <div class="month">
+        <MudIconButton Icon="@Icons.Material.Rounded.ChevronLeft" OnClick="() => MoveAsync(-1)" Disabled="_busy"
+                       aria-label="Earlier month" />
+        <MudText Typo="Typo.h6" HtmlTag="h1">@Month.ToString("MMMM yyyy", CultureInfo.InvariantCulture)</MudText>
+        <MudIconButton Icon="@Icons.Material.Rounded.ChevronRight" OnClick="() => MoveAsync(1)"
+                       Disabled="_busy || _summary.Month == _thisMonth" aria-label="Later month" />
+    </div>
+    <p class="month-total">@AmountParser.Format(_summary.TotalCents)</p>
+
+    @if (_summary.Categories.Count > 0)
+    {
+        @* Only a picture of the list below, which has the same order, so screen readers skip it. *@
+        <div class="category-bar" aria-hidden="true">
+            @foreach (var category in _summary.Categories)
+            {
+                <span class="@Colour(category)" style="flex-grow: @category.TotalCents"
+                      title="@category.Name: @AmountParser.Format(category.TotalCents)"></span>
+            }
+        </div>
+        <ul class="category-totals" aria-label="Spending by category">
+            @foreach (var category in _summary.Categories)
+            {
+                <li @key="category.CategoryId">
+                    <span class="category-dot @Colour(category)"></span>
+                    <span class="category-name">@category.Name</span>
+                    <span class="payment-amount">@AmountParser.Format(category.TotalCents)</span>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (_summary.NeedsReviewCount > 0)
+    {
+        <a class="review-link" href="payments">
+            @(_summary.NeedsReviewCount == 1 ? "1 payment needs review" : $"{_summary.NeedsReviewCount} payments need review")
+        </a>
+    }
+
+    @if (_summary.Latest.Count > 0)
+    {
+        <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mt-6">
+            <MudText Typo="Typo.h6" HtmlTag="h2">Latest</MudText>
+            <MudButton OnClick="RefreshAsync" Disabled="_busy">Refresh</MudButton>
+        </MudStack>
+        <ul class="payment-list">
+            @foreach (var payment in _summary.Latest)
+            {
+                <PaymentRow @key="payment.Id" Payment="payment" />
+            }
+        </ul>
+    }
+    else
+    {
+        <MudStack AlignItems="AlignItems.Center" Class="mt-6">
+            <MudText>No payments this month.</MudText>
+            <MudButton OnClick="RefreshAsync" Disabled="_busy">Refresh</MudButton>
+        </MudStack>
+    }
+}
+else if (_error is null)
+{
+    <MudProgressLinear Indeterminate="true" aria-label="Loading this month" />
+}
+
+@code {
+    private MonthSummary? _summary;
+    private string? _thisMonth;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout? Layout { get; set; }
+
+    private DateOnly Month => DateOnly.ParseExact(_summary!.Month, "yyyy-MM", CultureInfo.InvariantCulture);
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync()
+    {
+        if (Layout is not null)
+        {
+            Layout.PaymentRestored += ShowRestoredAsync;
+        }
+
+        return RefreshAsync();
+    }
+
+    /// <inheritdoc />
+    public void Dispose()
+    {
+        if (Layout is not null)
+        {
+            Layout.PaymentRestored -= ShowRestoredAsync;
+        }
+    }
+
+    private async Task ShowRestoredAsync()
+    {
+        await RefreshAsync();
+        StateHasChanged();
+    }
+
+    private Task RefreshAsync() => LoadAsync(_summary?.Month);
+
+    private Task MoveAsync(int months) =>
+        LoadAsync(Month.AddMonths(months).ToString("yyyy-MM", CultureInfo.InvariantCulture));
+
+    private async Task LoadAsync(string? month)
+    {
+        _busy = true;
+        _error = null;
+        try
+        {
+            _summary = await Api.GetSummaryAsync(month);
+
+            // The first answer is always for the current month, in the owner's time zone.
+            _thisMonth ??= _summary.Month;
+        }
+        catch (SignInRequiredException)
+        {
+            if (Layout is not null)
+            {
+                await Layout.ShowSignInAsync();
+            }
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    // The starting categories 1 to 8 have their own colour in app.css. All others are grey.
+    private static string Colour(CategoryTotal category) => $"category-colour category-{category.CategoryId}";
+}

@@ -20,6 +20,10 @@ public sealed class ApiClient(HttpClient http)
     /// <summary>Signs out on this device.</summary>
     public Task LogoutAsync() => SendAsync(() => http.PostAsync("api/auth/logout", null));
 
+    /// <summary>Gets what was spent in a month such as "2026-12", or in this month.</summary>
+    public Task<MonthSummary> GetSummaryAsync(string? month = null) =>
+        SendAsync<MonthSummary>(() => http.GetAsync("api/summary" + (month is null ? "" : $"?month={month}")));
+
     /// <summary>Gets part of the payment list, newest first.</summary>
     public Task<PaymentPage> GetPaymentsAsync(int skip, int take) =>
         SendAsync<PaymentPage>(() => http.GetAsync($"api/payments?skip={skip}&take={take}"));
