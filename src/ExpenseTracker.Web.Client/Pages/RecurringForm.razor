@@ -1,0 +1,279 @@
+@page "/recurring/new"
+@page "/recurring/{Id:int}"
+@using System.Globalization
+@using ExpenseTracker.Web.Client.Dates
+@inject ApiClient Api
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+<PageTitle>@Title</PageTitle>
+
+@* The form stays in place while the owner logs in again, so nothing typed is lost. *@
+@if (_signInNeeded)
+{
+    <MudAlert Severity="Severity.Info" role="status" Class="mb-4">Log in again to continue. What you typed is kept.</MudAlert>
+    <Login SignedIn="ContinueAsync" />
+}
+
+<div hidden="@_signInNeeded">
+    <MudButton Href="@ListUrl" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Recurring</MudButton>
+    <MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">@Title</MudText>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+    }
+
+    @if (_categories is not null)
+    {
+        <form @onsubmit="SaveAsync" novalidate>
+            <MudStack Spacing="4">
+                @if (Id is not null)
+                {
+                    <MudText>
+                        @(_paused ? "This payment is paused. Nothing is added until you resume it." : "Changes apply to future payments.")
+                    </MudText>
+                }
+                <MudTextField T="string" Value="_name" ValueChanged="ChangeNameAsync" Label="Name" autocomplete="off"
+                              MaxLength="SavePayment.MaxNameLength" Variant="Variant.Outlined"
+                              Error="_nameError is not null" ErrorText="@_nameError" />
+                <MudTextField @bind-Value="_amount" Label="Amount" InputMode="@(InputMode.@decimal)" autocomplete="off"
+                              Adornment="Adornment.End" AdornmentText="€" Variant="Variant.Outlined"
+                              Error="_amountError is not null" ErrorText="@_amountError" />
+                <MudSelect T="int" Value="_categoryId" ValueChanged="ChooseCategory" Label="Category"
+                           ToStringFunc="CategoryName" Variant="Variant.Outlined">
+                    @foreach (var category in _categories)
+                    {
+                        <MudSelectItem T="int" Value="category.Id">@category.Name</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect @bind-Value="_frequency" Label="Repeats" Variant="Variant.Outlined">
+                    @foreach (var frequency in Enum.GetValues<Frequency>())
+                    {
+                        <MudSelectItem Value="frequency">@frequency</MudSelectItem>
+                    }
+                </MudSelect>
+                <div>
+                    <MudTextField @bind-Value="_start" Label="Start date" InputType="InputType.Date" ShrinkLabel="true"
+                                  Variant="Variant.Outlined" Error="_startError is not null" ErrorText="@_startError" />
+                    <div role="status">
+                        @if (UsesShorterMonths)
+                        {
+                            <MudText Typo="Typo.body2">Uses the last day in shorter months.</MudText>
+                        }
+                        @if (AddedNow is > 0 and var count)
+                        {
+                            <MudText Typo="Typo.body2">
+                                @(count == 1 && Read(_start) == Today
+                                    ? "Today's payment will be added when you save."
+                                    : $"{count} {(count == 1 ? "payment" : "payments")} up to today will be added when you save.")
+                            </MudText>
+                        }
+                    </div>
+                </div>
+                <MudTextField @bind-Value="_end" Label="End date (optional)" InputType="InputType.Date" ShrinkLabel="true"
+                              Variant="Variant.Outlined" Error="_endError is not null" ErrorText="@_endError" />
+                <MudTextField @bind-Value="_paidWith" Label="Paid with" autocomplete="off"
+                              MaxLength="SavePayment.MaxNameLength" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_note" Label="Note" Lines="2" MaxLength="SavePayment.MaxNoteLength"
+                              Variant="Variant.Outlined" />
+                <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large"
+                           FullWidth="true" Disabled="_busy">Save</MudButton>
+                @if (Id is not null)
+                {
+                    <MudButton Variant="Variant.Outlined" FullWidth="true" Disabled="_busy" OnClick="PauseOrResumeAsync">
+                        @(_paused ? "Resume" : "Pause")
+                    </MudButton>
+                    <MudButton Color="Color.Error" FullWidth="true" Disabled="_busy" OnClick="DeleteAsync">Delete recurring payment</MudButton>
+                }
+            </MudStack>
+        </form>
+    }
+    else if (_error is null)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="Loading recurring payment" />
+    }
+</div>
+
+@code {
+    private const string ListUrl = "recurring", DateFormat = "yyyy-MM-dd";
+
+    private List<CategoryItem>? _categories;
+    private string? _name;
+    private string? _amount;
+    private int _categoryId;
+    private bool _categoryChosen;
+    private Frequency _frequency = Frequency.Monthly;
+    private string? _start;
+    private string? _end;
+    private string? _paidWith;
+    private string? _note;
+    private bool _paused;
+    private string? _nameError;
+    private string? _amountError;
+    private string? _startError;
+    private string? _endError;
+    private string? _error;
+    private bool _busy;
+    private bool _signInNeeded;
+
+    /// <summary>The repeating payment to change. Empty when adding one.</summary>
+    [Parameter]
+    public int? Id { get; set; }
+
+    private string Title => Id is null ? "Add recurring payment" : "Edit recurring payment";
+
+    // This runs in the browser, so today is the owner's today.
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private bool UsesShorterMonths => _frequency == Frequency.Monthly && Read(_start) is { Day: > 28 };
+
+    /// <summary>How many payments saving adds at once. A start over a year ago is not accepted.</summary>
+    private int AddedNow => Id is null && Read(_start) is { } start && start >= Today.AddYears(-1)
+        ? RecurrenceSchedule.CountUpTo(start, _frequency, Read(_end), Today)
+        : 0;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task LoadAsync() => RunAsync(async () =>
+    {
+        var categories = await Api.GetCategoriesAsync();
+        _start = Show(Today);
+        _categoryId = categories.Single(c => c.IsFallback).Id;
+        if (Id is { } id)
+        {
+            var item = (await Api.GetRecurringAsync()).SingleOrDefault(r => r.Id == id)
+                ?? throw new ApiException("This recurring payment no longer exists.");
+            _name = item.Merchant;
+            _amount = AmountParser.Format(item.AmountCents).TrimEnd('€', '\u00A0');
+            _categoryId = item.CategoryId;
+            _frequency = item.Frequency;
+            _start = Show(item.StartDate);
+            _end = item.EndDate is { } end ? Show(end) : null;
+            _paidWith = item.PaidWith;
+            _note = item.Note;
+            _paused = item.IsPaused;
+        }
+
+        _categories = categories;
+    });
+
+    private async Task ChangeNameAsync(string? name)
+    {
+        _name = name;
+        if (Id is not null || _categoryChosen || string.IsNullOrWhiteSpace(name))
+        {
+            return;
+        }
+
+        try
+        {
+            var suggestion = await Api.SuggestCategoryAsync(name);
+
+            // The owner may have typed or chosen something else in the meantime.
+            if (!_categoryChosen && _name == name)
+            {
+                _categoryId = suggestion.Id;
+            }
+        }
+        catch (ApiException)
+        {
+            // Only a suggestion. The owner can still choose a category.
+        }
+    }
+
+    private void ChooseCategory(int id)
+    {
+        _categoryId = id;
+        _categoryChosen = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        var start = Read(_start);
+        var end = Read(_end);
+        var amountIsRead = AmountParser.TryParseCents(_amount, out var cents) && cents > 0;
+        _nameError = string.IsNullOrWhiteSpace(_name) ? "Enter a name, such as Rent." : null;
+        _amountError = amountIsRead ? null : "Enter an amount, such as 12,50.";
+        _startError = start is null ? "Choose a start date." : null;
+        _endError = end < start ? "The end date must not be before the start date." : null;
+        if (start is null || (_nameError ?? _amountError ?? _endError) is not null)
+        {
+            return;
+        }
+
+        await RunAsync(async () =>
+        {
+            var recurring = new SaveRecurring(_name!, cents, _categoryId, _frequency, start.Value, end, _paidWith, _note);
+            await (Id is { } id ? Api.ChangeRecurringAsync(id, recurring) : Api.AddRecurringAsync(recurring));
+            Navigation.NavigateTo(ListUrl);
+        });
+    }
+
+    private Task PauseOrResumeAsync() => RunAsync(async () =>
+    {
+        await (_paused ? Api.ResumeRecurringAsync(Id!.Value) : Api.PauseRecurringAsync(Id!.Value));
+        _paused = !_paused;
+    });
+
+    private async Task DeleteAsync()
+    {
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            "Delete this recurring payment?",
+            "No more payments will be added. Past payments are kept.",
+            yesText: "Delete",
+            cancelText: "Cancel");
+        if (confirmed is true)
+        {
+            await RunAsync(async () =>
+            {
+                await Api.DeleteRecurringAsync(Id!.Value);
+                Navigation.NavigateTo(ListUrl);
+            });
+        }
+    }
+
+    private async Task ContinueAsync()
+    {
+        _signInNeeded = false;
+        if (_categories is null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        // Enter can submit the form again while the first request is still on its way.
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await action();
+        }
+        catch (SignInRequiredException)
+        {
+            _signInNeeded = true;
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private string CategoryName(int id) => _categories?.FirstOrDefault(c => c.Id == id)?.Name ?? "";
+
+    private static DateOnly? Read(string? date) => DateOnly.TryParseExact(date, DateFormat, out var read) ? read : null;
+
+    private static string Show(DateOnly date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
+}

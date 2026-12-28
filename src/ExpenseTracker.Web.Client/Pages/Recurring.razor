@@ -1,0 +1,79 @@
+@page "/recurring"
+@using System.Globalization
+@inject ApiClient Api
+
+<PageTitle>Recurring</PageTitle>
+
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Recurring</MudText>
+<MudText Class="mb-4">Payments that repeat, such as rent. Each one is added to your payments on its date.</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+    <MudButton OnClick="LoadAsync">Try again</MudButton>
+}
+else if (_items is null)
+{
+    <MudProgressLinear Indeterminate="true" aria-label="Loading recurring payments" />
+}
+else
+{
+    <MudButton Variant="Variant.Outlined" Href="recurring/new">Add recurring payment</MudButton>
+    @if (_items.Count > 0)
+    {
+        <ul class="payment-list mt-4">
+            @foreach (var item in _items)
+            {
+                <li @key="item.Id">
+                    <a class="payment-link" href="recurring/@item.Id">
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" Spacing="4">
+                            <div class="payment-shop">
+                                <MudText>@item.Merchant</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@Next(item)</MudText>
+                            </div>
+                            <div class="payment-side">
+                                <MudText Class="payment-amount">@AmountParser.Format(item.AmountCents)</MudText>
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">@item.Frequency</MudText>
+                            </div>
+                        </MudStack>
+                    </a>
+                </li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private List<RecurringItem>? _items;
+    private string? _error;
+
+    [CascadingParameter]
+    private MainLayout? Layout { get; set; }
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _error = null;
+        try
+        {
+            _items = await Api.GetRecurringAsync();
+        }
+        catch (SignInRequiredException)
+        {
+            await (Layout?.ShowSignInAsync() ?? Task.CompletedTask);
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+    }
+
+    private static string Next(RecurringItem item) => item switch
+    {
+        { IsPaused: true } => "Paused",
+        { NextDueDate: { } date } => $"Next: {date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)}",
+        _ => "Ended"
+    };
+}

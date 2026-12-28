@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using ExpenseTracker.Web.Client.Contracts;
+using ExpenseTracker.Web.Client.Dates;
 using ExpenseTracker.Web.Data;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -56,7 +57,8 @@ public static class RecurringEndpoints
 
         var recurring = new RecurringPayment { Merchant = request.Merchant };
         Apply(recurring, request);
-        recurring.NextDueDate = RecurrenceSchedule.NextDue(recurring, recurring.StartDate);
+        recurring.NextDueDate = RecurrenceSchedule.NextDue(
+            recurring.StartDate, recurring.Frequency, recurring.EndDate, recurring.StartDate);
         db.RecurringPayments.Add(recurring);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -132,7 +134,9 @@ public static class RecurringEndpoints
     {
         var lastAdded = await db.Payments.Where(p => p.RecurringPaymentId == recurring.Id)
             .MaxAsync(p => p.RecurringDueDate, cancellationToken);
-        return RecurrenceSchedule.NextDue(recurring, lastAdded >= today ? lastAdded.Value.AddDays(1) : today);
+        return RecurrenceSchedule.NextDue(
+            recurring.StartDate, recurring.Frequency, recurring.EndDate,
+            lastAdded >= today ? lastAdded.Value.AddDays(1) : today);
     }
 
     /// <summary>Checks what the limits on the request itself cannot.</summary>
