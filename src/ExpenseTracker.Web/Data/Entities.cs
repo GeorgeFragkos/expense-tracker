@@ -51,6 +51,15 @@ public sealed class Category
     public bool IsFallback { get; init; }
 }
 
+/// <summary>The category remembered for a shop.</summary>
+public sealed class MerchantRule
+{
+    /// <summary>The shop's name in a form that ignores case and extra spaces.</summary>
+    public required string MerchantKey { get; init; }
+
+    public int CategoryId { get; set; }
+}
+
 /// <summary>The key the iPhone shortcut uses. There is at most one row, so a new key replaces the old one.</summary>
 public sealed class CaptureKey
 {

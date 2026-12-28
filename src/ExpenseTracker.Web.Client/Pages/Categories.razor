@@ -1,0 +1,142 @@
+@page "/settings/categories"
+@inject ApiClient Api
+@inject IDialogService Dialogs
+
+<PageTitle>Categories</PageTitle>
+
+<MudButton Href="settings" StartIcon="@Icons.Material.Rounded.ArrowBack" Class="mb-2 ml-n2">Settings</MudButton>
+<MudText Typo="Typo.h4" HtmlTag="h1" GutterBottom="true">Categories</MudText>
+
+@if (_error is not null)
+{
+    <MudAlert Severity="Severity.Error" role="alert" Class="mb-4">@_error</MudAlert>
+}
+
+@if (_categories is null)
+{
+    if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true" aria-label="Loading categories" />
+    }
+}
+else
+{
+    <form class="category-form" @onsubmit="AddAsync">
+        <MudTextField @bind-Value="_newName" Label="New category" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      MaxLength="SaveCategory.MaxNameLength" />
+        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">Add</MudButton>
+    </form>
+
+    <ul class="payment-list">
+        @foreach (var category in _categories)
+        {
+            <li @key="category.Id" class="category-row">
+                @if (category.Id == _editingId)
+                {
+                    <form class="category-form" @onsubmit="RenameAsync">
+                        <MudTextField @bind-Value="_editedName" Label="Name" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                      MaxLength="SaveCategory.MaxNameLength" AutoFocus="true" />
+                        <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy">Save</MudButton>
+                        <MudButton OnClick="() => _editingId = null">Cancel</MudButton>
+                    </form>
+                }
+                else
+                {
+                    <div class="payment-shop">
+                        <MudText>@category.Name</MudText>
+                        @if (category.IsFallback)
+                        {
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Used when no other category fits</MudText>
+                        }
+                    </div>
+                    <div class="category-actions">
+                        <MudIconButton Icon="@Icons.Material.Rounded.Edit" OnClick="() => StartRename(category)"
+                                       aria-label="@($"Rename {category.Name}")" />
+                        @if (!category.IsFallback)
+                        {
+                            <MudIconButton Icon="@Icons.Material.Rounded.Delete" OnClick="() => DeleteAsync(category)"
+                                           Disabled="_busy" aria-label="@($"Delete {category.Name}")" />
+                        }
+                    </div>
+                }
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private List<CategoryItem>? _categories;
+    private string _newName = "";
+    private string _editedName = "";
+    private int? _editingId;
+    private string? _error;
+    private bool _busy;
+
+    [CascadingParameter]
+    private MainLayout Layout { get; set; } = null!;
+
+    /// <inheritdoc />
+    protected override Task OnInitializedAsync() => RunAsync(() => Task.CompletedTask);
+
+    private Task AddAsync() => string.IsNullOrWhiteSpace(_newName) ? Task.CompletedTask : RunAsync(async () =>
+    {
+        await Api.AddCategoryAsync(_newName);
+        _newName = "";
+    });
+
+    private void StartRename(CategoryItem category)
+    {
+        _editingId = category.Id;
+        _editedName = category.Name;
+    }
+
+    private Task RenameAsync() => string.IsNullOrWhiteSpace(_editedName) ? Task.CompletedTask : RunAsync(async () =>
+    {
+        await Api.RenameCategoryAsync(_editingId!.Value, _editedName);
+        _editingId = null;
+    });
+
+    private async Task DeleteAsync(CategoryItem category)
+    {
+        var fallback = _categories!.Single(c => c.IsFallback).Name;
+        var confirmed = await Dialogs.ShowMessageBoxAsync(
+            $"Delete {category.Name}?",
+            $"Its payments are kept and move to {fallback}. Shops remembered for it are forgotten.",
+            yesText: "Delete category",
+            cancelText: "Cancel");
+        if (confirmed is true)
+        {
+            await RunAsync(() => Api.DeleteCategoryAsync(category.Id));
+        }
+    }
+
+    /// <summary>Makes a change, then shows the list as the server has it.</summary>
+    private async Task RunAsync(Func<Task> change)
+    {
+        // Enter can submit a form again while the first request is still on its way.
+        if (_busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            await change();
+            _categories = await Api.GetCategoriesAsync();
+        }
+        catch (SignInRequiredException)
+        {
+            await Layout.ShowSignInAsync();
+        }
+        catch (ApiException error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

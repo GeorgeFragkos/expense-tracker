@@ -120,3 +120,27 @@ h1:focus {
     overflow-wrap: anywhere;
     white-space: pre-line;
 }
+
+.category-form {
+    align-items: center;
+    display: flex;
+    flex: 1;
+    gap: 0.5rem;
+}
+
+.category-row {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    justify-content: space-between;
+}
+
+.category-actions {
+    display: flex;
+    flex-shrink: 0;
+}
+
+.category-actions .mud-icon-button {
+    height: 44px;
+    width: 44px;
+}

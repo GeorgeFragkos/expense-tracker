@@ -24,6 +24,21 @@ public sealed class ApiClient(HttpClient http)
     public Task<PaymentPage> GetPaymentsAsync(int skip, int take) =>
         SendAsync<PaymentPage>(() => http.GetAsync($"api/payments?skip={skip}&take={take}"));
 
+    /// <summary>Gets all categories, with the fallback last.</summary>
+    public Task<List<CategoryItem>> GetCategoriesAsync() =>
+        SendAsync<List<CategoryItem>>(() => http.GetAsync("api/categories"));
+
+    /// <summary>Adds a category.</summary>
+    public Task AddCategoryAsync(string name) =>
+        SendAsync(() => http.PostAsJsonAsync("api/categories", new SaveCategory(name)));
+
+    /// <summary>Renames a category.</summary>
+    public Task RenameCategoryAsync(int id, string name) =>
+        SendAsync(() => http.PutAsJsonAsync($"api/categories/{id}", new SaveCategory(name)));
+
+    /// <summary>Deletes a category. Its payments move to the fallback.</summary>
+    public Task DeleteCategoryAsync(int id) => SendAsync(() => http.DeleteAsync($"api/categories/{id}"));
+
     /// <summary>Asks when the shortcut key was created and last used.</summary>
     public Task<CaptureKeyInfo> GetCaptureKeyAsync() => SendAsync<CaptureKeyInfo>(() => http.GetAsync("api/capture-key"));
 

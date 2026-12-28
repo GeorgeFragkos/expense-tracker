@@ -35,7 +35,7 @@ else
                     <div class="payment-shop">
                         <MudText>@(payment.Merchant ?? "Unknown shop")</MudText>
                         <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                            @payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
+                            @payment.CategoryName, @payment.Date.ToString("d MMM yyyy", CultureInfo.InvariantCulture)
                         </MudText>
                     </div>
                     <MudText Class="payment-amount">
